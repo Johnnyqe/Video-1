@@ -1,0 +1,1478 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>前后端如何对接 · 应用如何部署上线 | 全流程动画</title>
+<style>
+@font-face {
+  font-family: 'CJKLocal';
+  src: url('fonts/cjk.otf') format('opentype'),
+       url('fonts/cjk.ttf') format('truetype'),
+       url('fonts/cjk.woff2') format('woff2');
+  font-display: block;
+}
+:root {
+  --font: 'CJKLocal', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Source Han Sans SC', 'WenQuanYi Micro Hei', sans-serif;
+  --mono: 'JetBrains Mono', 'Fira Code', Consolas, Menlo, 'DejaVu Sans Mono', 'CJKLocal', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Source Han Sans SC', monospace;
+  --bg: #0b1020;
+  --card: #111a2e;
+  --line: #22304d;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --fe: #38bdf8;
+  --be: #a78bfa;
+  --ok: #22c55e;
+  --err: #ef4444;
+  --warn: #f59e0b;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; background: #05080f; overflow: hidden; }
+body { font-family: var(--font); color: var(--text); }
+#app {
+  position: absolute; left: 0; top: 0; width: 1920px; height: 1080px;
+  background: radial-gradient(ellipse at 30% 20%, #13203d 0%, var(--bg) 60%);
+  transform-origin: 0 0; overflow: hidden;
+}
+/* header */
+#top { position: absolute; left: 0; top: 0; width: 1920px; height: 88px; display: flex; align-items: center; padding: 0 32px; border-bottom: 1px solid var(--line); background: #0a1122; }
+#brand { display: flex; align-items: center; gap: 16px; width: 640px; }
+.logo { width: 46px; height: 46px; border-radius: 12px; background: linear-gradient(135deg, var(--fe), var(--be)); position: relative; }
+.logo::after { content: ''; position: absolute; left: 12px; top: 12px; width: 22px; height: 22px; border: 4px solid #0b1020; border-radius: 50%; border-right-color: transparent; }
+#htitle { font-size: 28px; font-weight: 700; letter-spacing: 1px; }
+#hsub { font-size: 17px; color: var(--muted); margin-top: 2px; }
+#chips { flex: 1; display: flex; gap: 8px; justify-content: flex-end; }
+.chip { width: 102px; height: 38px; line-height: 36px; text-align: center; font-size: 18px; font-weight: 700; border-radius: 18px; border: 1px solid var(--line); color: var(--muted); background: #0e1628; white-space: nowrap; cursor: pointer; user-select: none; }
+.chip.done { color: #cbd5e1; border-color: #2f4a77; background: #13213b; }
+.chip.cur { color: #0b1020; border-color: #7dd3fc; background: var(--fe); }
+#bar { position: absolute; left: 0; top: 88px; width: 1920px; height: 5px; background: #121a2c; }
+#barfill { height: 100%; width: 0; background: linear-gradient(90deg, var(--fe), var(--be)); }
+/* main */
+#stage { position: absolute; left: 0; top: 93px; width: 1280px; height: 987px; }
+#svg { width: 1280px; height: 987px; display: block; }
+#panel { position: absolute; left: 1280px; top: 93px; width: 640px; height: 987px; border-left: 1px solid var(--line); background: linear-gradient(180deg, rgba(17, 26, 46, .92), rgba(11, 16, 32, .96)); padding: 38px 36px 34px; }
+#pwrap { height: 100%; display: flex; flex-direction: column; }
+#pmeta { display: flex; align-items: center; gap: 14px; }
+#pstep { font-size: 22px; font-weight: 700; color: var(--fe); letter-spacing: 2px; }
+#pphase { font-size: 20px; padding: 4px 14px; border-radius: 14px; background: #1d2a48; color: #c4b5fd; }
+#ptitle { font-size: 44px; font-weight: 800; margin: 18px 0 26px; line-height: 1.25; }
+#plist { list-style: none; display: flex; flex-direction: column; gap: 18px; }
+#plist li { font-size: 27px; line-height: 1.55; padding: 10px 14px 10px 54px; position: relative; border-radius: 12px; border-left: 4px solid transparent; color: #cbd5e1; }
+#plist li .n { position: absolute; left: 12px; top: 15px; width: 30px; height: 30px; border-radius: 50%; background: #1e2b4a; color: var(--fe); font-size: 18px; font-weight: 700; display: flex; align-items: center; justify-content: center; font-family: var(--font); }
+#plist li.active { background: rgba(56, 189, 248, .10); border-left-color: var(--fe); color: #f8fafc; }
+#plist li.active .n { background: var(--fe); color: #0b1020; }
+#plist code, #ptip code { font-family: var(--mono); font-size: .9em; color: #fde68a; background: rgba(253, 230, 138, .08); padding: 0 6px; border-radius: 6px; }
+#ptip { margin-top: auto; font-size: 26px; line-height: 1.5; padding: 18px 20px; border-radius: 14px; background: rgba(167, 139, 250, .10); border: 1px solid rgba(167, 139, 250, .35); color: #ddd6fe; }
+#ptip b { color: #c4b5fd; margin-right: 8px; }
+/* svg text classes */
+svg text { font-family: var(--font); fill: var(--text); white-space: pre; }
+svg .mono { font-family: var(--mono); }
+svg .muted { fill: var(--muted); }
+svg .h1 { font-size: 46px; font-weight: 800; }
+svg .lbl { font-size: 24px; font-weight: 700; }
+svg .sm { font-size: 20px; }
+/* controls (hidden in capture mode) */
+#ctrl { position: absolute; left: 24px; right: 24px; bottom: 14px; height: 52px; display: flex; align-items: center; gap: 10px; padding: 0 14px; border-radius: 14px; background: rgba(8, 13, 26, .88); border: 1px solid var(--line); }
+#ctrl button { font-family: var(--font); font-size: 18px; color: var(--text); background: #1a2540; border: 1px solid #2c3d63; border-radius: 10px; padding: 6px 14px; cursor: pointer; }
+#ctrl button:hover { background: #243258; }
+#seek { flex: 1; height: 10px; border-radius: 5px; background: #1a2540; cursor: pointer; position: relative; }
+#seekfill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 5px; background: linear-gradient(90deg, var(--fe), var(--be)); }
+#time { font-size: 17px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 120px; text-align: right; font-family: var(--mono); }
+body.capture #ctrl { display: none; }
+body.capture .chip { cursor: default; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div id="brand">
+      <div class="logo"></div>
+      <div>
+        <div id="htitle">前后端如何对接 · 应用如何部署上线</div>
+        <div id="hsub">Web 软件开发全流程动画讲解</div>
+      </div>
+    </div>
+    <nav id="chips"></nav>
+  </header>
+  <div id="bar"><div id="barfill"></div></div>
+  <section id="stage">
+    <svg id="svg" viewBox="0 0 1280 987" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+          <path d="M40 0 H0 V40" fill="none" stroke="#16223b" stroke-width="1"/>
+        </pattern>
+        <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="6" result="b"/>
+          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 L10 5 L0 10 Z" fill="#64748b"/>
+        </marker>
+        <marker id="arrG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 L10 5 L0 10 Z" fill="#22c55e"/>
+        </marker>
+      </defs>
+      <rect x="0" y="0" width="1280" height="987" fill="url(#grid)" opacity="0.55"/>
+      <g id="bgfx"></g>
+      <g id="scenes"></g>
+    </svg>
+    <div id="ctrl">
+      <button id="bPrev" type="button">上一步</button>
+      <button id="bPlay" type="button">暂停</button>
+      <button id="bNext" type="button">下一步</button>
+      <button id="bRe" type="button">重播</button>
+      <div id="seek"><div id="seekfill"></div></div>
+      <span id="time">00:00 / 00:00</span>
+    </div>
+  </section>
+  <aside id="panel">
+    <div id="pwrap">
+      <div id="pmeta"><span id="pstep"></span><span id="pphase"></span></div>
+      <h2 id="ptitle"></h2>
+      <ul id="plist"></ul>
+      <div id="ptip"></div>
+    </div>
+  </aside>
+</div>
+<script>
+(function () {
+'use strict';
+
+/* ---------------- basic helpers ---------------- */
+var NS = 'http://www.w3.org/2000/svg';
+var C = {
+  fe: '#38bdf8', be: '#a78bfa', db: '#f59e0b', ok: '#22c55e', err: '#ef4444', warn: '#f59e0b',
+  git: '#f97316', dk: '#0ea5e9', ng: '#10b981', text: '#e2e8f0', muted: '#94a3b8',
+  card: '#111a2e', card2: '#0e1628', line: '#22304d', dim: '#334155', pink: '#f472b6'
+};
+function el(tag, attrs, parent) {
+  var n = document.createElementNS(NS, tag);
+  if (attrs) for (var k in attrs) n.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(n);
+  return n;
+}
+function txt(parent, x, y, s, attrs) {
+  var a = { x: x, y: y };
+  if (attrs) for (var k in attrs) a[k] = attrs[k];
+  var n = el('text', a, parent);
+  n.textContent = s;
+  return n;
+}
+function clamp(v, a, b) { if (a === undefined) a = 0; if (b === undefined) b = 1; return Math.min(b, Math.max(a, v)); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+var E = {
+  lin: function (t) { return t; },
+  io: function (t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; },
+  out: function (t) { return 1 - Math.pow(1 - t, 3); },
+  back: function (t) { var c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); }
+};
+/* eased local progress between times a and b */
+function P(lt, a, b, e) { return (e || E.io)(clamp((lt - a) / (b - a))); }
+function f2(v) { return (Math.round(v * 100) / 100).toString(); }
+function place(n, x, y, s, o) {
+  if (s === undefined) s = 1; if (o === undefined) o = 1;
+  n.setAttribute('transform', 'translate(' + f2(x) + ' ' + f2(y) + ') scale(' + (Math.round(Math.max(s, 0.0001) * 10000) / 10000) + ')');
+  n.setAttribute('opacity', f2(clamp(o)));
+}
+function op(n, o) { n.setAttribute('opacity', f2(clamp(o))); }
+/* pop-in with overshoot */
+function pop(n, x, y, lt, a, d, base) {
+  d = d || 0.7; base = base || 1;
+  var s = P(lt, a, a + d, E.back), o = P(lt, a, a + d * 0.5, E.lin);
+  place(n, x, y, (lt < a ? 0.0001 : s) * base, o);
+}
+/* fade + slide up */
+function rise(n, x, y, lt, a, d, base) {
+  d = d || 0.6; base = base || 1;
+  var p = P(lt, a, a + d, E.out);
+  place(n, x, y + (1 - p) * 24, base, p);
+}
+/* draw-in line (needs pathLength=1 & dasharray 1 1) */
+function drawPath(parent, d, attrs) {
+  var a = { d: d, fill: 'none', stroke: '#64748b', 'stroke-width': 3, pathLength: 1, 'stroke-dasharray': '1 1', 'stroke-dashoffset': 1, 'stroke-linecap': 'round' };
+  if (attrs) for (var k in attrs) a[k] = attrs[k];
+  return el('path', a, parent);
+}
+function draw(n, p) { n.setAttribute('stroke-dashoffset', f2(1 - clamp(p))); n.setAttribute('opacity', p > 0 ? 1 : 0); }
+/* text width estimate (CJK = 1em, latin = .6em) */
+function tw(s, fs) { var w = 0; for (var i = 0; i < s.length; i++) w += s.charCodeAt(i) > 255 ? fs : fs * 0.6; return w; }
+function along(pts, f) {
+  f = clamp(f);
+  var segs = [], L = 0, i;
+  for (i = 1; i < pts.length; i++) { var d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); segs.push(d); L += d; }
+  var r = f * L;
+  for (i = 0; i < segs.length; i++) {
+    if (r <= segs[i] || i === segs.length - 1) {
+      var u = segs[i] ? clamp(r / segs[i]) : 0;
+      return [lerp(pts[i][0], pts[i + 1][0], u), lerp(pts[i][1], pts[i + 1][1], u)];
+    }
+    r -= segs[i];
+  }
+  return pts[pts.length - 1];
+}
+function tri(x) { var f = x - Math.floor(x); return f < .5 ? f * 2 : 2 - f * 2; }
+function setText(n, s) { if (n.textContent !== s) n.textContent = s; }
+
+/* ---------------- icon builders (centered at 0,0) ---------------- */
+function person(parent, color, label, opts) {
+  opts = opts || {};
+  var g = el('g', {}, parent);
+  var body = el('g', {}, g);
+  el('path', { d: 'M-40 62 Q-40 2 0 2 Q40 2 40 62 Z', fill: color }, body);
+  el('circle', { cx: 0, cy: -30, r: 27, fill: '#fcd9b6' }, body);
+  el('path', { d: 'M-28 -32 Q-28 -62 0 -62 Q28 -62 28 -32 Q12 -48 -28 -36 Z', fill: opts.hair || '#1e293b' }, body);
+  var eyes = el('g', {}, body);
+  el('circle', { cx: -9, cy: -28, r: 3.2, fill: '#1e293b' }, eyes);
+  el('circle', { cx: 9, cy: -28, r: 3.2, fill: '#1e293b' }, eyes);
+  el('path', { d: 'M-7 -16 Q0 -11 7 -16', fill: 'none', stroke: '#9a3412', 'stroke-width': 2.2, 'stroke-linecap': 'round' }, body);
+  if (!opts.noLaptop) {
+    el('rect', { x: -36, y: 14, width: 72, height: 44, rx: 5, fill: '#334155', stroke: '#64748b', 'stroke-width': 2 }, g);
+    el('circle', { cx: 0, cy: 36, r: 5, fill: color, opacity: .9 }, g);
+    el('rect', { x: -48, y: 58, width: 96, height: 8, rx: 3, fill: '#cbd5e1' }, g);
+  }
+  if (label) txt(g, 0, 100, label, { 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 700, fill: color });
+  g._body = body; g._eyes = eyes;
+  g._tick = function (lt) {
+    var b = Math.sin(lt * 2.4 + (opts.phase || 0)) * 3;
+    body.setAttribute('transform', 'translate(0 ' + f2(b) + ')');
+    var blink = ((lt + (opts.phase || 0)) % 3.1) < 0.12 ? 0.15 : 1;
+    eyes.setAttribute('transform', 'translate(0 -28) scale(1 ' + blink + ') translate(0 28)');
+  };
+  return g;
+}
+function browserWin(parent, x, y, w, h, addr) {
+  var g = el('g', {}, parent);
+  el('rect', { x: x, y: y, width: w, height: h, rx: 14, fill: '#0f172a', stroke: C.fe, 'stroke-width': 3 }, g);
+  el('path', { d: 'M' + (x + 14) + ' ' + y + ' H' + (x + w - 14) + ' Q' + (x + w) + ' ' + y + ' ' + (x + w) + ' ' + (y + 14) + ' V' + (y + 40) + ' H' + x + ' V' + (y + 14) + ' Q' + x + ' ' + y + ' ' + (x + 14) + ' ' + y + ' Z', fill: '#1e293b' }, g);
+  ['#ef4444', '#f59e0b', '#22c55e'].forEach(function (c, i) { el('circle', { cx: x + 20 + i * 18, cy: y + 20, r: 6, fill: c }, g); });
+  el('rect', { x: x + 80, y: y + 9, width: w - 96, height: 22, rx: 11, fill: '#0b1222' }, g);
+  g._addr = txt(g, x + 94, y + 26, addr || '', { 'font-size': 16, class: 'mono', fill: '#cbd5e1' });
+  return g;
+}
+function serverIcon(parent, color) {
+  color = color || C.be;
+  var g = el('g', {}, parent), leds = [];
+  for (var i = 0; i < 3; i++) {
+    el('rect', { x: -62, y: -58 + i * 40, width: 124, height: 34, rx: 7, fill: '#1b1533', stroke: color, 'stroke-width': 2.5 }, g);
+    el('rect', { x: -48, y: -45 + i * 40, width: 50, height: 7, rx: 3, fill: '#3b2f63' }, g);
+    leds.push(el('circle', { cx: 32, cy: -41 + i * 40, r: 5, fill: C.ok }, g));
+    leds.push(el('circle', { cx: 46, cy: -41 + i * 40, r: 5, fill: C.dim }, g));
+  }
+  g._tick = function (lt) {
+    leds.forEach(function (l, k) { l.setAttribute('fill', (Math.floor(lt * 3 + k * 1.7) % 2) ? (k % 2 ? C.fe : C.ok) : C.dim); });
+  };
+  return g;
+}
+function dbIcon(parent, color) {
+  color = color || C.db;
+  var g = el('g', {}, parent);
+  el('path', { d: 'M-56 -44 V44 A56 18 0 0 0 56 44 V-44', fill: '#2a1f0a', stroke: color, 'stroke-width': 3 }, g);
+  el('path', { d: 'M-56 0 A56 18 0 0 0 56 0', fill: 'none', stroke: color, 'stroke-width': 2, opacity: .6 }, g);
+  el('ellipse', { cx: 0, cy: -44, rx: 56, ry: 18, fill: '#3b2a0c', stroke: color, 'stroke-width': 3 }, g);
+  g._glow = el('ellipse', { cx: 0, cy: 0, rx: 80, ry: 80, fill: color, opacity: 0, filter: 'url(#glow)' }, g);
+  g.insertBefore(g._glow, g.firstChild);
+  return g;
+}
+function cloudPath(parent, color, fill) {
+  return el('path', { d: 'M-80 45 H78 A42 42 0 0 0 66 -22 A56 56 0 0 0 -36 -36 A44 44 0 0 0 -80 45 Z', fill: fill || '#0c1d33', stroke: color || C.fe, 'stroke-width': 3 }, parent);
+}
+function containerIcon(parent, label, color) {
+  color = color || C.dk;
+  var g = el('g', {}, parent);
+  for (var i = 0; i < 3; i++) el('rect', { x: -48 + i * 34, y: -64, width: 28, height: 22, rx: 3, fill: 'none', stroke: color, 'stroke-width': 2.5 }, g);
+  el('rect', { x: -70, y: -36, width: 140, height: 72, rx: 12, fill: '#0b2536', stroke: color, 'stroke-width': 3 }, g);
+  g._label = txt(g, 0, 8, label || '', { 'text-anchor': 'middle', 'font-size': 18, class: 'mono', fill: '#e0f2fe' });
+  return g;
+}
+function hexagon(parent, r, color, fill) {
+  var pts = [];
+  for (var i = 0; i < 6; i++) { var a = Math.PI / 3 * i + Math.PI / 6; pts.push(f2(Math.cos(a) * r) + ',' + f2(Math.sin(a) * r)); }
+  return el('polygon', { points: pts.join(' '), fill: fill || '#062e22', stroke: color, 'stroke-width': 3 }, parent);
+}
+function checkMark(parent, x, y, s, color) {
+  return el('path', { d: 'M' + (x - 10 * s) + ' ' + y + ' l' + (7 * s) + ' ' + (8 * s) + ' l' + (14 * s) + ' ' + (-17 * s), fill: 'none', stroke: color || C.ok, 'stroke-width': 4 * Math.max(s, .6), 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, parent);
+}
+function crossMark(parent, x, y, s, color) {
+  return el('path', { d: 'M' + (x - 10 * s) + ' ' + (y - 10 * s) + ' l' + (20 * s) + ' ' + (20 * s) + ' M' + (x + 10 * s) + ' ' + (y - 10 * s) + ' l' + (-20 * s) + ' ' + (20 * s), fill: 'none', stroke: color || C.err, 'stroke-width': 4.5 * s, 'stroke-linecap': 'round' }, parent);
+}
+function lockIcon(parent, color) {
+  var g = el('g', {}, parent);
+  el('path', { d: 'M-9 -4 V-11 A9 9 0 0 1 9 -11 V-4', fill: 'none', stroke: color || C.ok, 'stroke-width': 3.5 }, g);
+  el('rect', { x: -13, y: -5, width: 26, height: 20, rx: 4, fill: color || C.ok }, g);
+  return g;
+}
+/* pill packet */
+function packet(parent, label, color, fg, fs) {
+  fs = fs || 18;
+  var g = el('g', { opacity: 0 }, parent);
+  var w = tw(label, fs) + 34;
+  el('rect', { x: -w / 2, y: -19, width: w, height: 38, rx: 19, fill: color, filter: 'url(#glow)' }, g);
+  txt(g, 0, fs * 0.36, label, { 'text-anchor': 'middle', 'font-size': fs, 'font-weight': 700, fill: fg || '#0b1020', class: 'mono' });
+  return g;
+}
+function movePacket(pk, pts, lt, a, b) {
+  if (lt < a || lt > b) { op(pk, 0); return false; }
+  var p = along(pts, P(lt, a, b, E.io));
+  var o = clamp(Math.min((lt - a) / 0.15, (b - lt) / 0.15));
+  place(pk, p[0], p[1], 0.85 + 0.15 * o, o);
+  return true;
+}
+/* labeled card box (top-left coords) */
+function card(parent, x, y, w, h, color, title, opts) {
+  opts = opts || {};
+  var g = el('g', {}, parent);
+  g._ring = el('rect', { x: x - 6, y: y - 6, width: w + 12, height: h + 12, rx: 18, fill: 'none', stroke: color, 'stroke-width': 3, opacity: 0, filter: 'url(#glow)' }, g);
+  g._bg = el('rect', { x: x, y: y, width: w, height: h, rx: 14, fill: opts.fill || C.card, stroke: color, 'stroke-width': 2.5 }, g);
+  if (title) g._title = txt(g, x + (opts.center ? w / 2 : 20), y + (opts.ty || 36), title, { 'font-size': opts.fs || 22, 'font-weight': 700, fill: opts.tcolor || color, 'text-anchor': opts.center ? 'middle' : 'start' });
+  return g;
+}
+function hl(g, v) { if (g._ring) op(g._ring, v); }
+/* typing text block: returns updater(fraction) */
+function typer(parent, x, y, lines, opts) {
+  opts = opts || {};
+  var lh = opts.lh || 32, fs = opts.fs || 18, nodes = [], total = 0;
+  lines.forEach(function (ln, i) {
+    var s = typeof ln === 'string' ? ln : ln[0], col = typeof ln === 'string' ? (opts.color || '#cbd5e1') : ln[1];
+    nodes.push({ n: txt(parent, x, y + i * lh, '', { 'font-size': fs, class: 'mono', fill: col }), s: s, off: total });
+    total += s.length;
+  });
+  return function (f) {
+    var c = Math.floor(total * clamp(f) + 1e-6);
+    nodes.forEach(function (o) { setText(o.n, o.s.slice(0, Math.max(0, c - o.off))); });
+  };
+}
+
+/* ---------------- scenes ---------------- */
+var SCENES = [];
+function scene(def) { SCENES.push(def); }
+
+/* 0. opening */
+scene({
+  short: '开场', phase: '总览', title: '一个 Web 应用由什么组成？', dur: 9,
+  bullets: [
+    '<b>前端</b>：运行在浏览器里的页面，负责界面展示和用户交互（HTML / CSS / JS、Vue、React）。',
+    '<b>后端</b>：运行在服务器上，负责业务逻辑、权限校验和数据处理（Java、Go、Node.js、Python）。',
+    '<b>数据库</b>：持久保存用户、商品、订单等数据（MySQL、PostgreSQL、Redis）。',
+    '前后端之间通过 <b>接口（API）</b> 通信：前端发请求，后端返回数据。'
+  ],
+  tip: '<b>示例</b>下面以“网上商城 · 商品列表”功能为例，走完从开发到上线的全过程。',
+  build: function (g) {
+    var title = txt(g, 640, 130, '一个 Web 应用 = 前端 + 后端 + 数据库', { class: 'h1', 'text-anchor': 'middle' });
+    var sub = txt(g, 640, 182, '以“网上商城 · 商品列表”为例', { 'text-anchor': 'middle', 'font-size': 26, fill: C.muted });
+    var l1 = drawPath(g, 'M392 420 H528', { stroke: '#475569', 'stroke-width': 4 });
+    var l2 = drawPath(g, 'M752 420 H900', { stroke: '#475569', 'stroke-width': 4 });
+    var bw = el('g', {}, g);
+    browserWin(bw, -130, -95, 260, 190, 'myshop.com');
+    for (var i = 0; i < 3; i++) {
+      el('rect', { x: -110 + i * 76, y: -38, width: 64, height: 50, rx: 6, fill: ['#0ea5e9', '#a78bfa', '#f472b6'][i], opacity: .75 }, bw);
+      el('rect', { x: -110 + i * 76, y: 22, width: 64, height: 10, rx: 4, fill: '#334155' }, bw);
+      el('rect', { x: -110 + i * 76, y: 40, width: 40, height: 10, rx: 4, fill: '#475569' }, bw);
+    }
+    var sv = serverIcon(g), db = dbIcon(g);
+    var labels = [
+      [260, '前端', '用户看到的界面', C.fe], [640, '后端', '处理业务逻辑', C.be], [1010, '数据库', '存储数据', C.db]
+    ].map(function (a) {
+      var lg = el('g', {}, g);
+      txt(lg, 0, 0, a[1], { 'text-anchor': 'middle', 'font-size': 32, 'font-weight': 800, fill: a[3] });
+      txt(lg, 0, 38, a[2], { 'text-anchor': 'middle', 'font-size': 22, fill: C.muted });
+      return [lg, a[0]];
+    });
+    var d1 = el('circle', { r: 8, fill: C.fe, filter: 'url(#glow)' }, g);
+    var d2 = el('circle', { r: 8, fill: C.db, filter: 'url(#glow)' }, g);
+    var fe = person(g, C.fe, '前端工程师', { phase: 0 });
+    var be = person(g, C.be, '后端工程师', { phase: 1.3, hair: '#3f2a1d' });
+    var q = el('g', {}, g);
+    el('rect', { x: -170, y: -36, width: 340, height: 64, rx: 32, fill: '#1e293b', stroke: '#475569', 'stroke-width': 2 }, q);
+    txt(q, 0, 8, '两拨人，怎么协作？', { 'text-anchor': 'middle', 'font-size': 28, 'font-weight': 700, fill: '#fde68a' });
+    return function (lt) {
+      rise(title, 0, 0, lt, 0, 0.8); rise(sub, 0, 0, lt, 0.4, 0.8);
+      pop(bw, 260, 420, lt, 1.0); pop(sv, 640, 420, lt, 1.8); pop(db, 1010, 420, lt, 2.6);
+      labels.forEach(function (l, i) { rise(l[0], l[1], 560, lt, 1.3 + i * 0.8); });
+      sv._tick(lt);
+      draw(l1, P(lt, 3.4, 4.2)); draw(l2, P(lt, 4.0, 4.8));
+      var on = P(lt, 4.8, 5.2, E.lin);
+      var a = tri(lt * 0.45), b = tri(lt * 0.45 + 0.3);
+      place(d1, lerp(400, 520, a), 420, 1, on); place(d2, lerp(760, 892, b), 420, 1, on);
+      rise(fe, 380, 760, lt, 5.6); rise(be, 900, 760, lt, 6.0);
+      fe._tick(lt); be._tick(lt);
+      pop(q, 640, 760, lt, 7.0);
+    };
+  }
+});
+
+/* 1. API contract */
+scene({
+  short: '接口约定', phase: '前后端对接', title: '需求评审与接口约定', dur: 12,
+  bullets: [
+    '开发前，产品、前端、后端一起评审需求，明确页面要展示哪些数据。',
+    '前后端约定 <b>接口契约</b>：请求地址、方法、参数，以及返回 JSON 的结构和字段类型。',
+    '常用 Swagger / OpenAPI、YApi、Apifox 等工具编写接口文档。',
+    '接口文档就是双方的“合同”，之后各自按约定开发，互不阻塞。'
+  ],
+  tip: '<b>关键</b>字段名、类型、是否必填、错误码都要提前写清楚，越清楚后面联调越顺。',
+  build: function (g) {
+    var req = card(g, 250, 36, 780, 120, C.warn, '需求：商品列表页', { fs: 26, center: true, ty: 74 });
+    txt(req, 640, 124, '展示商品名称、价格、图片，支持分页', { 'text-anchor': 'middle', 'font-size': 24, fill: '#e2e8f0' });
+    var fe = person(g, C.fe, '前端工程师', { phase: 0 });
+    var be = person(g, C.be, '后端工程师', { phase: 1.1, hair: '#3f2a1d' });
+    function bubble(s, color) {
+      var b = el('g', {}, g), w = tw(s, 24) + 44;
+      el('rect', { x: -w / 2, y: -30, width: w, height: 56, rx: 16, fill: '#1e293b', stroke: color, 'stroke-width': 2.5 }, b);
+      el('path', { d: 'M-10 26 L0 42 L10 26 Z', fill: '#1e293b', stroke: color, 'stroke-width': 2.5 }, b);
+      el('rect', { x: -12, y: 22, width: 24, height: 6, fill: '#1e293b' }, b);
+      txt(b, 0, 7, s, { 'text-anchor': 'middle', 'font-size': 24, fill: '#f1f5f9' });
+      return b;
+    }
+    var b1 = bubble('需要哪些字段？', C.fe), b2 = bubble('我来定义接口', C.be);
+    var doc = card(g, 0, 0, 520, 560, C.fe, 'API 文档 · 商品列表接口', { fs: 24, fill: '#0d1527' });
+    el('line', { x1: 20, y1: 56, x2: 500, y2: 56, stroke: C.line, 'stroke-width': 2 }, doc);
+    var ty = typer(doc, 26, 96, [
+      ['GET /api/products?page=1&size=10', '#4ade80'],
+      ['Header: Authorization: Bearer <token>', '#94a3b8'],
+      ['响应 200  application/json', '#fde68a'],
+      ['{', '#cbd5e1'],
+      ['  "code": 0,', '#7dd3fc'],
+      ['  "data": {', '#7dd3fc'],
+      ['    "total": 128,', '#7dd3fc'],
+      ['    "list": [{', '#7dd3fc'],
+      ['      "id": 1,', '#7dd3fc'],
+      ['      "name": "机械键盘",', '#7dd3fc'],
+      ['      "price": 299.00', '#7dd3fc'],
+      ['    }]', '#cbd5e1'],
+      ['  }', '#cbd5e1'],
+      ['}', '#cbd5e1']
+    ], { fs: 19, lh: 32 });
+    var c1 = drawPath(g, 'M215 520 Q290 520 378 500', { stroke: C.fe, 'stroke-dasharray': '1 1', 'stroke-width': 3 });
+    var c2 = drawPath(g, 'M1065 520 Q990 520 902 500', { stroke: C.be, 'stroke-width': 3 });
+    var ok = el('g', {}, g);
+    el('rect', { x: -220, y: -34, width: 440, height: 68, rx: 34, fill: '#052e16', stroke: C.ok, 'stroke-width': 3 }, ok);
+    el('circle', { cx: -180, cy: 0, r: 20, fill: C.ok }, ok);
+    checkMark(ok, -180, 1, 1, '#052e16');
+    txt(ok, 18, 10, '双方确认 · 接口契约达成', { 'text-anchor': 'middle', 'font-size': 28, 'font-weight': 700, fill: '#bbf7d0' });
+    return function (lt) {
+      rise(req, 0, 0, lt, 0.2);
+      rise(fe, 150, 520, lt, 0.3); rise(be, 1130, 520, lt, 0.6);
+      fe._tick(lt); be._tick(lt);
+      var b1o = P(lt, 1.4, 1.8) * (1 - P(lt, 5.5, 6));
+      var b2o = P(lt, 2.4, 2.8) * (1 - P(lt, 5.5, 6));
+      place(b1, 150, 380, 0.7 + 0.3 * b1o, b1o); place(b2, 1130, 380, 0.7 + 0.3 * b2o, b2o);
+      rise(doc, 380, 200, lt, 3.0, 0.8);
+      ty(P(lt, 3.8, 9.0, E.lin));
+      hl(doc, P(lt, 9, 9.5) * (0.6 + 0.4 * Math.sin(lt * 5)));
+      draw(c1, P(lt, 9.0, 9.8)); draw(c2, P(lt, 9.0, 9.8));
+      pop(ok, 640, 860, lt, 10.0);
+    };
+  }
+});
+
+/* 2. parallel development with mock */
+scene({
+  short: '并行开发', phase: '前后端对接', title: '并行开发：前端 Mock，后端写接口', dur: 12,
+  bullets: [
+    '有了接口文档，前后端可以 <b>同时开工</b>，不用互相等待。',
+    '前端用 <b>Mock 数据</b>（按文档伪造的假数据，如 Mock.js、MSW）先把页面做出来。',
+    '后端实现路由、业务逻辑和数据库表，用 Postman 或单元测试自测接口。',
+    '双方都遵守同一份契约，对接时才不会“对不上”。'
+  ],
+  tip: '<b>好处</b>开发周期从“前端等后端”的串行，变成两条线同时推进。',
+  build: function (g) {
+    el('line', { x1: 640, y1: 70, x2: 640, y2: 900, stroke: '#334155', 'stroke-width': 2, 'stroke-dasharray': '10 10' }, g);
+    txt(g, 320, 62, '前端：用 Mock 数据做页面', { 'text-anchor': 'middle', 'font-size': 26, 'font-weight': 700, fill: C.fe });
+    txt(g, 960, 62, '后端：写接口 + 建数据表', { 'text-anchor': 'middle', 'font-size': 26, 'font-weight': 700, fill: C.be });
+    /* frontend */
+    var bwin = browserWin(g, 40, 96, 560, 440, 'localhost:5173/products');
+    var names = [['机械键盘', '¥299', '#0ea5e9'], ['无线鼠标', '¥129', '#a78bfa'], ['显示器', '¥1299', '#f472b6'], ['降噪耳机', '¥399', '#f59e0b']];
+    var cards = names.map(function (n, i) {
+      var cg = el('g', {}, g), cx = 60 + (i % 2) * 270, cy = 156 + Math.floor(i / 2) * 186;
+      el('rect', { x: 0, y: 0, width: 250, height: 170, rx: 10, fill: '#111c33', stroke: '#26385e', 'stroke-width': 2 }, cg);
+      el('rect', { x: 12, y: 12, width: 226, height: 86, rx: 8, fill: n[2], opacity: .7 }, cg);
+      txt(cg, 14, 128, n[0], { 'font-size': 22, fill: '#e2e8f0' });
+      txt(cg, 14, 158, n[1], { 'font-size': 22, 'font-weight': 700, fill: '#fca5a5' });
+      cg._x = cx; cg._y = cy;
+      return cg;
+    });
+    var mock = card(g, 40, 590, 330, 210, C.pink, 'Mock 数据（假数据）', { fs: 22 });
+    typer(mock, 60, 660, [['{ "name": "示例商品",', '#fbcfe8'], ['  "price": 99 }', '#fbcfe8'], ['// 先用假数据画页面', '#64748b']], { fs: 18, lh: 34 })(1);
+    var mArrow = drawPath(g, 'M205 588 V548', { stroke: C.pink, 'stroke-width': 4, 'marker-end': 'url(#arr)' });
+    var mpk = el('circle', { r: 8, fill: C.pink, filter: 'url(#glow)' }, g);
+    var fe = person(g, C.fe, '前端', { phase: 0.4 });
+    /* backend */
+    var ed = card(g, 680, 96, 560, 320, C.be, 'product.controller.js', { fs: 20, fill: '#0d1324' });
+    var code = typer(ed, 700, 172, [
+      ["app.get('/api/products', async (req, res) => {", '#c4b5fd'],
+      ['  const { page = 1, size = 10 } = req.query', '#cbd5e1'],
+      ['  const list = await Product.page(page, size)', '#cbd5e1'],
+      ['  const total = await Product.count()', '#cbd5e1'],
+      ['  res.json({ code: 0, data: { total, list } })', '#86efac'],
+      ['})', '#c4b5fd']
+    ], { fs: 17, lh: 38 });
+    var tb = card(g, 680, 450, 340, 350, C.db, '数据库 · product 表', { fs: 22 });
+    txt(tb, 700, 528, 'id', { 'font-size': 19, class: 'mono', fill: C.muted });
+    txt(tb, 760, 528, 'name', { 'font-size': 19, class: 'mono', fill: C.muted });
+    txt(tb, 920, 528, 'price', { 'font-size': 19, class: 'mono', fill: C.muted });
+    el('line', { x1: 696, y1: 542, x2: 1004, y2: 542, stroke: '#4b3a17', 'stroke-width': 2 }, tb);
+    var rows = names.map(function (n, i) {
+      var rg = el('g', {}, g);
+      txt(rg, 700, 0, String(i + 1), { 'font-size': 20, class: 'mono', fill: '#fde68a' });
+      txt(rg, 760, 0, n[0], { 'font-size': 20, fill: '#e2e8f0' });
+      txt(rg, 920, 0, n[1].slice(1), { 'font-size': 20, class: 'mono', fill: '#fde68a' });
+      return rg;
+    });
+    var be = person(g, C.be, '后端', { phase: 1.5, hair: '#3f2a1d' });
+    /* progress */
+    function bar(x, color, label) {
+      var bg = el('g', {}, g);
+      txt(bg, x, 860, label, { 'font-size': 22, fill: C.muted });
+      el('rect', { x: x, y: 876, width: 560, height: 18, rx: 9, fill: '#1a2540' }, bg);
+      var f = el('rect', { x: x, y: 876, width: 0, height: 18, rx: 9, fill: color }, bg);
+      var pct = txt(bg, x + 560, 860, '0%', { 'font-size': 22, 'text-anchor': 'end', class: 'mono', fill: color });
+      return function (p) { f.setAttribute('width', f2(560 * p)); setText(pct, Math.round(p * 100) + '%'); };
+    }
+    var fb = bar(40, C.fe, '前端进度'), bb = bar(680, C.be, '后端进度');
+    return function (lt) {
+      op(bwin, P(lt, 0, 0.5)); rise(mock, 0, 0, lt, 0.5);
+      draw(mArrow, P(lt, 1.0, 1.6));
+      var mp = (lt - 1.6) % 1.2 / 1.2;
+      place(mpk, 205, lerp(588, 552, mp), 1, lt > 1.6 && lt < 10.5 ? 1 - mp * 0.3 : 0);
+      cards.forEach(function (c, i) { pop(c, c._x, c._y, lt, 2.0 + i * 1.1, 0.6); });
+      rise(fe, 500, 690, lt, 0.4, 0.6, 0.85); fe._tick(lt);
+      op(ed, P(lt, 0, 0.5)); code(P(lt, 1.0, 6.5, E.lin));
+      rise(tb, 0, 0, lt, 0.8);
+      rows.forEach(function (r, i) { rise(r, 0, 586 + i * 52, lt, 6.6 + i * 0.8, 0.5); });
+      rise(be, 1130, 690, lt, 0.6, 0.6, 0.85); be._tick(lt);
+      fb(P(lt, 0.8, 11, E.lin)); bb(P(lt, 0.8, 11, E.lin));
+    };
+  }
+});
+
+/* 3. a request's journey */
+scene({
+  short: '请求旅程', phase: '前后端对接', title: '一次请求的旅程', dur: 16,
+  bullets: [
+    '用户点击“加载商品”，前端用 <code>fetch</code> / <code>axios</code> 发出 HTTP 请求。',
+    '请求到达后端，<b>路由</b> 根据路径 <code>/api/products</code> 找到处理函数。',
+    '<b>业务逻辑</b> 校验参数和权限，再向数据库查询商品数据。',
+    '后端把结果组装成 JSON，带上状态码 <code>200</code> 返回给浏览器。',
+    '前端拿到 JSON 后更新页面状态，商品列表就渲染出来了。'
+  ],
+  tip: '<b>记住</b>前端只关心“发什么、收什么”，后端只关心“收到什么、返回什么”。',
+  build: function (g) {
+    /* request / response detail cards */
+    var rq = card(g, 180, 26, 920, 186, C.fe, 'HTTP 请求 Request', { fs: 24, fill: '#0b1628' });
+    txt(rq, 204, 104, 'GET /api/products?page=1&size=10', { 'font-size': 24, class: 'mono', fill: '#4ade80', 'font-weight': 700 });
+    txt(rq, 204, 144, 'Host: api.myshop.com      Accept: application/json', { 'font-size': 19, class: 'mono', fill: '#94a3b8' });
+    txt(rq, 204, 178, 'Authorization: Bearer eyJhbGciOiJIUzI1NiJ9...', { 'font-size': 19, class: 'mono', fill: '#94a3b8' });
+    var rs = card(g, 180, 26, 920, 186, C.ok, 'HTTP 响应 Response', { fs: 24, fill: '#07170f' });
+    txt(rs, 204, 104, '200 OK    Content-Type: application/json', { 'font-size': 24, class: 'mono', fill: '#4ade80', 'font-weight': 700 });
+    txt(rs, 204, 144, '{ "code": 0, "data": { "total": 128,', { 'font-size': 19, class: 'mono', fill: '#bbf7d0' });
+    txt(rs, 204, 178, '  "list": [{ "id": 1, "name": "机械键盘", "price": 299 }, ...] } }', { 'font-size': 19, class: 'mono', fill: '#bbf7d0' });
+    /* nodes */
+    var user = person(g, C.pink, '用户', { noLaptop: true, phase: .7, hair: '#7c2d12' });
+    var bw = browserWin(g, 190, 262, 320, 290, 'myshop.com');
+    var btn = el('g', {}, g);
+    el('rect', { x: -80, y: -22, width: 160, height: 44, rx: 22, fill: C.fe }, btn);
+    txt(btn, 0, 8, '加载商品', { 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 700, fill: '#0b1020' });
+    var items = [['机械键盘', '¥299', '#0ea5e9'], ['无线鼠标', '¥129', '#a78bfa'], ['降噪耳机', '¥399', '#f59e0b']].map(function (n) {
+      var ig = el('g', {}, g);
+      el('rect', { x: 0, y: 0, width: 280, height: 40, rx: 8, fill: '#13203a' }, ig);
+      el('rect', { x: 8, y: 6, width: 28, height: 28, rx: 5, fill: n[2] }, ig);
+      txt(ig, 48, 28, n[0], { 'font-size': 20, fill: '#e2e8f0' });
+      txt(ig, 268, 28, n[1], { 'font-size': 20, 'text-anchor': 'end', 'font-weight': 700, fill: '#fca5a5' });
+      return ig;
+    });
+    var cursor = el('path', { d: 'M0 0 L0 30 L8 23 L14 36 L20 33 L14 21 L25 21 Z', fill: '#fff', stroke: '#0b1020', 'stroke-width': 2 }, g);
+    var ripple = el('circle', { r: 10, fill: 'none', stroke: '#fff', 'stroke-width': 3 }, g);
+    var bk = el('g', {}, g);
+    el('rect', { x: 570, y: 262, width: 440, height: 290, rx: 18, fill: 'rgba(167,139,250,0.06)', stroke: C.be, 'stroke-width': 2.5, 'stroke-dasharray': '10 8' }, bk);
+    txt(bk, 590, 298, '后端服务', { 'font-size': 22, 'font-weight': 700, fill: C.be });
+    var track = el('path', { d: 'M510 420 H1080', stroke: '#334155', 'stroke-width': 4, fill: 'none', 'stroke-dasharray': '4 10' }, g);
+    var router = card(g, 600, 360, 170, 120, C.be, '路由', { center: true, fs: 26, ty: 52, fill: '#1b1533' });
+    txt(router, 685, 92 + 360 - 6, 'Router', { 'text-anchor': 'middle', 'font-size': 18, class: 'mono', fill: C.muted });
+    var svc = card(g, 810, 360, 170, 120, C.be, '业务逻辑', { center: true, fs: 26, ty: 52, fill: '#1b1533' });
+    txt(svc, 895, 446, 'Service', { 'text-anchor': 'middle', 'font-size': 18, class: 'mono', fill: C.muted });
+    var db = dbIcon(g);
+    var dbl = txt(g, 1160, 520, '数据库', { 'text-anchor': 'middle', 'font-size': 24, 'font-weight': 700, fill: C.db });
+    /* packets */
+    var pReq = packet(g, 'GET /api/products', C.fe);
+    var pSql = packet(g, 'SELECT ... LIMIT 10', C.db);
+    var pRows = packet(g, 'rows', C.db);
+    var pRes = packet(g, '200 + JSON', C.ok);
+    /* step chips */
+    var steps = ['点击按钮', '发出请求', '路由分发', '查数据库', '返回 JSON', '渲染页面'];
+    var times = [2.2, 3.0, 4.2, 5.6, 8.0, 10.0];
+    var chips = steps.map(function (s, i) {
+      var cg = el('g', {}, g), x = 60 + i * 196;
+      cg._bg = el('rect', { x: x, y: 640, width: 180, height: 70, rx: 14, fill: '#0e1628', stroke: '#26385e', 'stroke-width': 2 }, cg);
+      cg._c = el('circle', { cx: x + 32, cy: 675, r: 17, fill: '#1e2b4a' }, cg);
+      cg._n = txt(cg, x + 32, 682, String(i + 1), { 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 700, fill: C.muted });
+      cg._t = txt(cg, x + 60, 683, s, { 'font-size': 22, fill: C.muted });
+      return cg;
+    });
+    var desc = ['用户点击按钮，触发前端代码', "fetch('/api/products?page=1') 发出 HTTP 请求", 'Router 匹配路径，交给对应的处理函数',
+      '执行 SQL：SELECT * FROM product LIMIT 0, 10', '返回状态码 200 和 JSON 数据', '前端更新状态（state），渲染商品列表'];
+    var dtx = txt(g, 640, 800, '', { 'text-anchor': 'middle', 'font-size': 28, 'font-weight': 700, fill: '#fde68a' });
+    var dbox = el('rect', { x: 120, y: 750, width: 1040, height: 76, rx: 38, fill: 'none', stroke: '#3b4a6b', 'stroke-width': 2 }, g);
+    g.insertBefore(dbox, dtx);
+    return function (lt) {
+      var o0 = P(lt, 0, 0.6);
+      op(bw, o0); op(bk, o0); op(router, o0); op(svc, o0); op(track, o0);
+      rise(user, 95, 470, lt, 0.2, 0.6, 0.9); user._tick(lt);
+      pop(db, 1160, 420, lt, 0.4); op(dbl, P(lt, 0.6, 1));
+      /* button & list */
+      var press = lt > 2.1 && lt < 2.35 ? 0.92 : 1;
+      place(btn, 350, 334, press, o0);
+      items.forEach(function (it, i) { rise(it, 210, 380 + i * 52, lt, 10.0 + i * 0.35, 0.45); });
+      /* cursor */
+      var cp = P(lt, 1.0, 2.0);
+      place(cursor, lerp(150, 360, cp), lerp(600, 342, cp), 1, P(lt, 0.8, 1.1) * (1 - P(lt, 3.2, 3.6)));
+      var rp = clamp((lt - 2.1) / 0.6);
+      place(ripple, 360, 342, 1 + rp * 3, lt > 2.1 && rp < 1 ? 1 - rp : 0);
+      /* cards */
+      var rqo = P(lt, 2.4, 2.9) * (1 - P(lt, 7.8, 8.2));
+      place(rq, 0, (1 - rqo) * -14, 1, rqo);
+      var rso = P(lt, 8.0, 8.5);
+      place(rs, 0, (1 - rso) * -14, 1, rso);
+      /* packets */
+      if (!movePacket(pReq, [[510, 420], [685, 420]], lt, 3.0, 4.1)) movePacket(pReq, [[685, 420], [895, 420]], lt, 4.3, 5.4);
+      movePacket(pSql, [[895, 420], [1160, 420]], lt, 5.6, 6.6);
+      movePacket(pRows, [[1160, 420], [895, 420]], lt, 6.9, 7.7);
+      movePacket(pRes, [[895, 420], [685, 420], [510, 420]], lt, 8.0, 9.8);
+      hl(router, (lt > 4.0 && lt < 4.5) || (lt > 8.6 && lt < 9.0) ? 1 : 0);
+      hl(svc, (lt > 5.3 && lt < 5.8) || (lt > 7.6 && lt < 8.2) ? 1 : 0);
+      op(db._glow, lt > 6.5 && lt < 7.0 ? 0.35 : 0);
+      /* chips & description */
+      var cur = -1;
+      times.forEach(function (tm, i) { if (lt >= tm) cur = i; });
+      chips.forEach(function (c, i) {
+        op(c, P(lt, 0.8 + i * 0.12, 1.3 + i * 0.12));
+        var on = i <= cur, now = i === cur;
+        c._bg.setAttribute('stroke', now ? C.fe : (on ? '#2f6d8f' : '#26385e'));
+        c._bg.setAttribute('fill', now ? '#0d2a40' : '#0e1628');
+        c._c.setAttribute('fill', on ? C.fe : '#1e2b4a');
+        c._n.setAttribute('fill', on ? '#0b1020' : C.muted);
+        c._t.setAttribute('fill', on ? '#e2e8f0' : C.muted);
+      });
+      setText(dtx, cur >= 0 ? desc[cur] : '');
+      op(dtx, cur >= 0 ? 1 : 0); op(dbox, cur >= 0 ? 1 : 0);
+    };
+  }
+});
+
+/* 4. joint debugging */
+scene({
+  short: '联调', phase: '前后端对接', title: '前后端联调：跨域与错误处理', dur: 13,
+  bullets: [
+    '联调：前端把请求从 Mock 切换到后端 <b>真实接口</b>，双方一起验证数据。',
+    '前后端域名或端口不同时，浏览器的同源策略会拦截请求，这就是 <b>跨域（CORS）</b>。',
+    '解决：后端返回 <code>Access-Control-Allow-Origin</code> 响应头，或开发时用代理转发。',
+    '约定状态码：200 成功、400 参数错误、401 未登录、500 服务器异常，前端分别处理。'
+  ],
+  tip: '<b>经验</b>联调发现字段不一致时，以接口文档为准，改完同步更新文档。',
+  build: function (g) {
+    var tg = el('g', {}, g);
+    txt(tg, -30, 9, '数据来源：', { 'text-anchor': 'end', 'font-size': 26, fill: C.muted });
+    var mk = txt(tg, 0, 9, 'Mock', { 'font-size': 26, 'font-weight': 700, fill: C.pink });
+    var pill = el('rect', { x: 90, y: -22, width: 96, height: 44, rx: 22, fill: '#334155' }, tg);
+    var knob = el('circle', { cx: 112, cy: 0, r: 17, fill: '#fff' }, tg);
+    var real = txt(tg, 204, 9, '真实接口', { 'font-size': 26, 'font-weight': 700, fill: C.muted });
+    var bwg = el('g', {}, g);
+    browserWin(bwg, -140, -90, 280, 180, 'localhost:5173');
+    txt(bwg, 0, 30, '前端页面', { 'text-anchor': 'middle', 'font-size': 26, 'font-weight': 700, fill: C.fe });
+    var sv = serverIcon(g);
+    var svl = txt(g, 1080, 410, '后端 localhost:8080', { 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 700, fill: C.be });
+    var wall = el('g', {}, g);
+    el('rect', { x: -22, y: -100, width: 44, height: 200, rx: 6, fill: '#3f0d0d', stroke: C.err, 'stroke-width': 3 }, wall);
+    for (var i = 0; i < 5; i++) el('path', { d: 'M-22 ' + (-86 + i * 40) + ' l44 -24', stroke: C.err, 'stroke-width': 5, opacity: .7 }, wall);
+    txt(wall, 0, -120, 'CORS 同源策略', { 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 700, fill: '#fca5a5' });
+    var pA = packet(g, 'GET /api/products', C.fe);
+    var xm = el('g', {}, g);
+    el('circle', { cx: 0, cy: 0, r: 30, fill: '#450a0a', stroke: C.err, 'stroke-width': 3 }, xm);
+    crossMark(xm, 0, 0, 1.1);
+    var errc = card(g, 50, 430, 560, 90, C.err, 'Console 报错', { fs: 20, fill: '#1f0b0b', ty: 32 });
+    txt(errc, 70, 498, 'blocked by CORS policy: No Allow-Origin', { 'font-size': 19, class: 'mono', fill: '#fca5a5' });
+    var fix = card(g, 700, 430, 540, 90, C.ok, '后端加上响应头', { fs: 20, fill: '#07170f', ty: 32 });
+    txt(fix, 720, 498, 'Access-Control-Allow-Origin: <前端域名>', { 'font-size': 19, class: 'mono', fill: '#86efac' });
+    var pB = packet(g, 'GET /api/products', C.fe);
+    var pC = packet(g, '200 OK', C.ok);
+    var okm = el('g', {}, g);
+    el('circle', { cx: 0, cy: 0, r: 30, fill: '#052e16', stroke: C.ok, 'stroke-width': 3 }, okm);
+    checkMark(okm, 0, 2, 1.2, C.ok);
+    var st = txt(g, 640, 590, '约定状态码，前端分情况处理', { 'text-anchor': 'middle', 'font-size': 28, 'font-weight': 700, fill: '#e2e8f0' });
+    var codes = [['200', '成功', '渲染数据', C.ok], ['400', '参数错误', '提示检查输入', C.warn], ['401', '未登录 / 过期', '跳转登录页', '#fb923c'], ['500', '服务器异常', '友好提示 + 上报', C.err]];
+    var cc = codes.map(function (c, i) {
+      var x = 50 + i * 300;
+      var k = card(g, x, 620, 280, 260, c[3], '', { fill: '#0e1628' });
+      txt(k, x + 140, 700, c[0], { 'text-anchor': 'middle', 'font-size': 62, 'font-weight': 800, class: 'mono', fill: c[3] });
+      txt(k, x + 140, 746, c[1], { 'text-anchor': 'middle', 'font-size': 26, 'font-weight': 700, fill: '#e2e8f0' });
+      el('line', { x1: x + 30, y1: 770, x2: x + 250, y2: 770, stroke: '#26385e', 'stroke-width': 2 }, k);
+      txt(k, x + 140, 806, '前端处理', { 'text-anchor': 'middle', 'font-size': 20, fill: C.muted });
+      txt(k, x + 140, 846, c[2], { 'text-anchor': 'middle', 'font-size': 24, 'font-weight': 700, fill: c[3] });
+      k._x = x;
+      return k;
+    });
+    return function (lt) {
+      rise(tg, 520, 64, lt, 0, 0.5);
+      var k = P(lt, 0.6, 1.4);
+      knob.setAttribute('cx', f2(lerp(112, 164, k)));
+      pill.setAttribute('fill', k > 0.5 ? C.ok : '#334155');
+      mk.setAttribute('fill', k > 0.5 ? C.muted : C.pink);
+      real.setAttribute('fill', k > 0.5 ? C.ok : C.muted);
+      pop(bwg, 200, 290, lt, 0.2); pop(sv, 1080, 290, lt, 0.4); op(svl, P(lt, 0.6, 1)); sv._tick(lt);
+      var wo = P(lt, 1.4, 1.8) * (1 - P(lt, 5.0, 5.6));
+      place(wall, 640, 300, 1, wo);
+      /* blocked request */
+      var shake = 0;
+      if (lt >= 1.8 && lt <= 2.9) movePacket(pA, [[340, 300], [600, 300]], lt, 1.8, 2.9);
+      else if (lt > 2.9 && lt < 3.8) { shake = Math.sin(lt * 60) * 6 * (1 - clamp((lt - 2.9) / 0.9)); place(pA, 590 + shake, 300, 1, 1 - P(lt, 3.3, 3.8)); }
+      else op(pA, 0);
+      pop(xm, 640, 300, lt, 2.85, 0.4); if (lt > 4.9) op(xm, 1 - P(lt, 4.9, 5.3));
+      rise(errc, 0, 0, lt, 3.0, 0.5);
+      rise(fix, 0, 0, lt, 4.1, 0.5);
+      /* passing request */
+      movePacket(pB, [[340, 300], [1000, 300]], lt, 5.5, 6.6);
+      movePacket(pC, [[1000, 300], [340, 300]], lt, 6.7, 7.7);
+      pop(okm, 640, 300, lt, 7.7, 0.5);
+      if (lt > 7.7) op(errc, 1 - P(lt, 7.7, 8.2));
+      op(st, P(lt, 7.6, 8.1));
+      cc.forEach(function (c, i) {
+        var a = 8.0 + i * 0.8;
+        var p = P(lt, a, a + 0.6, E.back);
+        c.setAttribute('transform', 'translate(' + f2(c._x + 140) + ' 750) scale(' + f2(Math.max(p, 0.001)) + ') translate(' + f2(-c._x - 140) + ' -750)');
+        op(c, P(lt, a, a + 0.3, E.lin));
+        hl(c, lt > a + 0.3 && lt < a + 1.0 ? 1 : 0);
+      });
+    };
+  }
+});
+
+/* 5. git & code review */
+scene({
+  short: '提交评审', phase: '部署上线', title: 'Git 提交与代码评审', dur: 11,
+  bullets: [
+    '用 Git 管理代码：<code>git commit</code> 记录修改，<code>git push</code> 推送到远程仓库（GitHub、GitLab 等）。',
+    '每个功能在独立的 <b>分支</b> 上开发，不影响主分支 main。',
+    '发起 <b>Pull Request（合并请求）</b>，由同事做代码评审（Code Review），发现问题及时修改。',
+    '评审通过后合并到 main，自动触发后续的 CI 流水线。'
+  ],
+  tip: '<b>习惯</b>提交信息写清楚做了什么，如 <code>feat: 商品列表页</code>、<code>fix: 分页参数</code>。',
+  build: function (g) {
+    var mainL = drawPath(g, 'M100 190 H1200', { stroke: '#64748b', 'stroke-width': 6 });
+    var mainLbl = txt(g, 100, 160, 'main 主分支', { 'font-size': 24, 'font-weight': 700, fill: '#cbd5e1' });
+    var m1 = el('circle', { cx: 170, cy: 190, r: 14, fill: '#64748b' }, g);
+    var m2 = el('circle', { cx: 270, cy: 190, r: 14, fill: '#64748b' }, g);
+    var br = drawPath(g, 'M270 190 C300 190 300 320 350 320 H860', { stroke: C.git, 'stroke-width': 6 });
+    var brLbl = txt(g, 360, 300, 'feature/product-list', { 'font-size': 22, class: 'mono', fill: '#fdba74' });
+    var merge = drawPath(g, 'M860 320 C910 320 910 190 960 190', { stroke: C.git, 'stroke-width': 6 });
+    var msgs = [[430, 'feat: 商品列表页'], [600, 'feat: 对接商品接口'], [770, 'fix: 分页参数']];
+    var commits = msgs.map(function (m) {
+      var cg = el('g', {}, g);
+      el('circle', { cx: 0, cy: 0, r: 16, fill: C.git, stroke: '#0b1020', 'stroke-width': 4 }, cg);
+      txt(cg, 0, 52, m[1], { 'text-anchor': 'middle', 'font-size': 20, class: 'mono', fill: '#fed7aa' });
+      cg._x = m[0];
+      return cg;
+    });
+    var mdot = el('g', {}, g);
+    el('circle', { cx: 0, cy: 0, r: 20, fill: C.be, stroke: '#0b1020', 'stroke-width': 4 }, mdot);
+    txt(mdot, 0, -36, 'Merge #42', { 'text-anchor': 'middle', 'font-size': 20, class: 'mono', 'font-weight': 700, fill: '#ddd6fe' });
+    var term = card(g, 50, 470, 560, 400, '#475569', 'Terminal', { fs: 20, fill: '#060a14' });
+    var tt = typer(term, 72, 548, [
+      ['$ git checkout -b feature/product-list', '#e2e8f0'],
+      ['$ git add .', '#e2e8f0'],
+      ['$ git commit -m "feat: 商品列表页"', '#e2e8f0'],
+      ['[feature/product-list 3f2a9c1]', '#64748b'],
+      ['$ git push origin feature/product-list', '#e2e8f0'],
+      ['To github.com:team/shop.git', '#64748b'],
+      [' * [new branch] feature/product-list', '#86efac']
+    ], { fs: 17, lh: 44 });
+    var push = packet(g, 'push', C.git);
+    var pr = card(g, 670, 470, 560, 400, C.be, 'Pull Request #42', { fs: 26, fill: '#120f24', ty: 42 });
+    txt(pr, 690, 76 + 470 - 2, 'feature/product-list → main', { 'font-size': 18, class: 'mono', fill: C.muted });
+    function row(y, color, name, text, tc) {
+      var rg = el('g', {}, g);
+      el('circle', { cx: 712, cy: y, r: 22, fill: color }, rg);
+      txt(rg, 712, y + 7, name, { 'text-anchor': 'middle', 'font-size': 18, 'font-weight': 700, fill: '#0b1020' });
+      el('rect', { x: 746, y: y - 24, width: 460, height: 48, rx: 12, fill: '#1c1838', stroke: '#3b3466', 'stroke-width': 1.5 }, rg);
+      txt(rg, 764, y + 8, text, { 'font-size': 21, fill: tc || '#e2e8f0' });
+      return rg;
+    }
+    var r1 = row(610, '#fbbf24', '王', '评审：价格建议保留两位小数');
+    var r2 = row(675, C.fe, '李', '已修改，请再看看');
+    var r3 = row(740, C.ok, 'CI', '自动检查全部通过', '#86efac');
+    var appr = el('g', {}, g);
+    el('rect', { x: -110, y: -24, width: 220, height: 48, rx: 24, fill: '#052e16', stroke: C.ok, 'stroke-width': 2.5 }, appr);
+    checkMark(appr, -80, 1, .8, C.ok);
+    txt(appr, 12, 8, 'Approved', { 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 700, fill: '#86efac' });
+    var mbtn = el('g', {}, g);
+    var mbg = el('rect', { x: -100, y: -24, width: 200, height: 48, rx: 12, fill: '#334155' }, mbtn);
+    var mtx = txt(mbtn, 0, 8, '合并 Merge', { 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 700, fill: '#e2e8f0' });
+    return function (lt) {
+      draw(mainL, P(lt, 0, 0.8)); op(mainLbl, P(lt, 0.2, 0.6));
+      op(m1, P(lt, 0.3, 0.6)); op(m2, P(lt, 0.5, 0.8));
+      draw(br, P(lt, 0.8, 1.6)); op(brLbl, P(lt, 1.2, 1.6));
+      commits.forEach(function (c, i) { pop(c, c._x, 320, lt, 1.4 + i * 0.9, 0.5); });
+      rise(term, 0, 0, lt, 0.3);
+      tt(P(lt, 0.6, 4.4, E.lin));
+      movePacket(push, [[610, 560], [670, 560]], lt, 4.3, 5.0);
+      rise(pr, 0, 0, lt, 4.6);
+      rise(r1, 0, 0, lt, 5.4, 0.5); rise(r2, 0, 0, lt, 6.3, 0.5); rise(r3, 0, 0, lt, 7.1, 0.5);
+      pop(appr, 830, 820, lt, 7.9, 0.5);
+      pop(mbtn, 1080, 820, lt, 7.9, 0.5);
+      var merged = lt > 9.0;
+      mbg.setAttribute('fill', merged ? C.be : (lt > 8.7 ? '#4c3d8a' : '#334155'));
+      setText(mtx, merged ? '已合并' : '合并 Merge');
+      mtx.setAttribute('fill', merged ? '#0b1020' : '#e2e8f0');
+      draw(merge, P(lt, 9.0, 9.7));
+      pop(mdot, 960, 190, lt, 9.6, 0.5);
+    };
+  }
+});
+
+/* 6. CI */
+scene({
+  short: 'CI 构建', phase: '部署上线', title: 'CI 持续集成：自动构建与测试', dur: 13,
+  bullets: [
+    '<b>CI（持续集成）</b>：代码一合并，Jenkins / GitHub Actions / GitLab CI 自动开始工作。',
+    '自动执行：拉取代码 → 安装依赖 → 代码检查 → 运行自动化测试。',
+    '任何一步失败都会立刻通知开发者，有问题的代码进不了线上。',
+    '构建打包：前端 <code>npm run build</code> 生成静态文件，后端打成 <b>Docker 镜像</b>。'
+  ],
+  tip: '<b>产物</b>CI 的输出是“可部署的产物”：前端的 dist/ 目录 + 后端的镜像。',
+  build: function (g) {
+    var ban = el('g', {}, g);
+    var banBg = el('rect', { x: -390, y: -32, width: 780, height: 64, rx: 32, fill: '#1c1305', stroke: C.git, 'stroke-width': 2.5 }, ban);
+    var banTx = txt(ban, 0, 10, 'main 分支收到新提交 → 自动触发 CI 流水线', { 'text-anchor': 'middle', 'font-size': 26, 'font-weight': 700, fill: '#fed7aa' });
+    var names = ['拉取代码', '安装依赖', '代码检查', '运行测试', '构建打包'];
+    var spans = [[1.0, 2.4], [2.4, 4.0], [4.0, 5.6], [5.6, 7.4], [7.4, 9.6]];
+    var arrows = [];
+    for (var i = 0; i < 4; i++) arrows.push(el('path', { d: 'M' + (240 + i * 235) + ' 270 H' + (272 + i * 235), stroke: '#475569', 'stroke-width': 4, 'marker-end': 'url(#arr)', fill: 'none' }, g));
+    var st = names.map(function (n, i) {
+      var x = 50 + i * 235;
+      var k = card(g, x, 210, 190, 120, '#334155', '', { fill: '#0e1628' });
+      k._name = txt(k, x + 95, 258, n, { 'text-anchor': 'middle', 'font-size': 26, 'font-weight': 700, fill: '#e2e8f0' });
+      k._st = txt(k, x + 95, 302, '等待中', { 'text-anchor': 'middle', 'font-size': 20, fill: C.muted });
+      k._spin = el('path', { d: 'M0 -14 A14 14 0 0 1 14 0', fill: 'none', stroke: C.fe, 'stroke-width': 4, 'stroke-linecap': 'round' }, k);
+      k._chk = el('g', {}, k);
+      el('circle', { cx: 0, cy: 0, r: 15, fill: C.ok }, k._chk);
+      checkMark(k._chk, 0, 1, .7, '#052e16');
+      k._x = x;
+      return k;
+    });
+    var pl = txt(g, 50, 384, '流水线进度', { 'font-size': 22, fill: C.muted });
+    var pct = txt(g, 1230, 384, '0%', { 'font-size': 22, 'text-anchor': 'end', class: 'mono', fill: C.fe });
+    el('rect', { x: 50, y: 398, width: 1180, height: 16, rx: 8, fill: '#1a2540' }, g);
+    var pf = el('rect', { x: 50, y: 398, width: 0, height: 16, rx: 8, fill: C.fe }, g);
+    var con = card(g, 50, 450, 650, 440, '#475569', 'CI 日志', { fs: 20, fill: '#060a14' });
+    var logs = [
+      [1.0, '$ git clone shop.git && git checkout main'], [1.7, 'Cloning into shop... done.'],
+      [2.4, '$ npm ci'], [3.4, 'added 812 packages in 9.3s'],
+      [4.0, '$ npm run lint'], [5.0, '0 errors, 0 warnings'],
+      [5.6, '$ npm test'], [6.4, 'PASS  src/product.test.js'], [7.0, 'Tests: 48 passed, 48 total'],
+      [7.4, '$ npm run build'], [8.3, 'dist/index.html  dist/assets/app.js'],
+      [8.6, '$ docker build -t shop-api:1.2.0 .'], [9.5, 'Successfully tagged shop-api:1.2.0']
+    ];
+    var logN = [];
+    for (i = 0; i < 10; i++) logN.push(txt(con, 72, 520 + i * 36, '', { 'font-size': 17, class: 'mono', fill: '#cbd5e1' }));
+    var a1 = card(g, 740, 450, 490, 205, C.fe, '前端产物：dist/ 静态文件', { fs: 22, fill: '#0b1628' });
+    ['index.html', 'app.js', 'style.css'].forEach(function (f, j) {
+      el('rect', { x: 760 + j * 152, y: 520, width: 140, height: 110, rx: 10, fill: '#13233d', stroke: '#2f5a80', 'stroke-width': 2 }, a1);
+      el('path', { d: 'M' + (812 + j * 152) + ' 540 h26 l10 10 v32 h-36 z', fill: '#38bdf8', opacity: .8 }, a1);
+      txt(a1, 830 + j * 152, 612, f, { 'text-anchor': 'middle', 'font-size': 17, class: 'mono', fill: '#bae6fd' });
+    });
+    var a2 = card(g, 740, 685, 490, 205, C.dk, '后端产物：Docker 镜像', { fs: 22, fill: '#081a26' });
+    var ci = containerIcon(a2, 'shop-api:1.2.0');
+    ci.setAttribute('transform', 'translate(985 800) scale(1.3)');
+    return function (lt) {
+      var done = lt > 9.8;
+      pop(ban, 640, 100, lt, 0, 0.6);
+      banBg.setAttribute('fill', done ? '#052e16' : '#1c1305'); banBg.setAttribute('stroke', done ? C.ok : C.git);
+      setText(banTx, done ? '流水线全部通过，产物已就绪' : 'main 分支收到新提交 → 自动触发 CI 流水线');
+      banTx.setAttribute('fill', done ? '#bbf7d0' : '#fed7aa');
+      st.forEach(function (k, i) {
+        var s = spans[i], state = lt < s[0] ? 0 : (lt < s[1] ? 1 : 2);
+        rise(k, 0, 0, lt, 0.3 + i * 0.12, 0.5);
+        k._bg.setAttribute('stroke', state === 0 ? '#334155' : state === 1 ? C.fe : C.ok);
+        k._bg.setAttribute('fill', state === 1 ? '#0b2236' : state === 2 ? '#07170f' : '#0e1628');
+        setText(k._st, state === 0 ? '等待中' : state === 1 ? '运行中...' : '通过');
+        k._st.setAttribute('fill', state === 0 ? C.muted : state === 1 ? C.fe : '#86efac');
+        k._spin.setAttribute('transform', 'translate(' + (k._x + 168) + ' 232) rotate(' + f2((lt * 400) % 360) + ')');
+        op(k._spin, state === 1 ? 1 : 0);
+        k._chk.setAttribute('transform', 'translate(' + (k._x + 168) + ' 232)');
+        op(k._chk, state === 2 ? 1 : 0);
+        hl(k, state === 1 ? 0.5 + 0.5 * Math.sin(lt * 6) : 0);
+      });
+      arrows.forEach(function (a, i) { op(a, P(lt, 0.6 + i * 0.12, 1.0 + i * 0.12)); });
+      var pr = P(lt, 1.0, 9.6, E.lin);
+      pf.setAttribute('width', f2(1180 * pr)); pf.setAttribute('fill', pr >= 1 ? C.ok : C.fe);
+      setText(pct, Math.round(pr * 100) + '%'); pct.setAttribute('fill', pr >= 1 ? C.ok : C.fe);
+      op(pl, P(lt, 0.4, 0.8));
+      rise(con, 0, 0, lt, 0.5);
+      var shown = logs.filter(function (l) { return lt >= l[0]; });
+      var start = Math.max(0, shown.length - logN.length);
+      logN.forEach(function (n, j) {
+        var l = shown[start + j];
+        setText(n, l ? l[1] : '');
+        if (l) n.setAttribute('fill', l[1][0] === '$' ? '#e2e8f0' : (/PASS|passed|Success|0 errors|done/.test(l[1]) ? '#86efac' : '#94a3b8'));
+      });
+      rise(a1, 0, 0, lt, 8.3, 0.6); rise(a2, 0, 0, lt, 9.5, 0.6);
+      hl(a1, lt > 8.8 && lt < 9.6 ? 1 : 0); hl(a2, lt > 10 && lt < 10.8 ? 1 : 0);
+    };
+  }
+});
+
+/* 7. deploy */
+scene({
+  short: '部署', phase: '部署上线', title: '部署：把应用发布到服务器', dur: 12,
+  bullets: [
+    '<b>CD（持续部署）</b>：流水线把后端镜像推送到镜像仓库（Harbor、Docker Hub 等）。',
+    '云服务器或 Kubernetes 集群拉取新镜像、启动容器，并做 <b>健康检查</b>。',
+    '<b>滚动更新</b>：新容器就绪后逐个替换旧容器，用户几乎无感知。',
+    '前端静态文件上传到对象存储，再分发到 <b>CDN</b> 节点，各地用户就近加载。'
+  ],
+  tip: '<b>好处</b>镜像里打包了代码和运行环境，“在我电脑上能跑”的问题基本消失。',
+  build: function (g) {
+    var img = containerIcon(g, 'shop-api:1.2.0');
+    var imgL = txt(g, 170, 340, '后端镜像', { 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 700, fill: C.dk });
+    var reg = card(g, 440, 190, 240, 140, C.dk, '镜像仓库', { center: true, fs: 26, ty: 60, fill: '#081a26' });
+    txt(reg, 560, 300, 'Registry', { 'text-anchor': 'middle', 'font-size': 20, class: 'mono', fill: C.muted });
+    var l1 = drawPath(g, 'M250 260 H436', { stroke: '#475569', 'stroke-width': 3, 'marker-end': 'url(#arr)' });
+    var l2 = drawPath(g, 'M684 260 H776', { stroke: '#475569', 'stroke-width': 3, 'marker-end': 'url(#arr)' });
+    var p1 = packet(g, 'docker push', C.dk);
+    var p2 = packet(g, 'pull', C.dk);
+    var cl = el('g', {}, g);
+    el('rect', { x: 780, y: 90, width: 460, height: 400, rx: 20, fill: 'rgba(14,165,233,0.05)', stroke: C.dk, 'stroke-width': 2.5, 'stroke-dasharray': '12 8' }, cl);
+    txt(cl, 800, 130, '云服务器 / K8s 集群', { 'font-size': 24, 'font-weight': 700, fill: '#7dd3fc' });
+    var slots = [0, 1, 2].map(function (i) {
+      var x = 870 + i * 140, sg = { x: x };
+      sg.old = el('g', {}, g);
+      el('rect', { x: -56, y: -60, width: 112, height: 120, rx: 12, fill: '#1e293b', stroke: '#64748b', 'stroke-width': 2.5 }, sg.old);
+      txt(sg.old, 0, -10, 'v1.1', { 'text-anchor': 'middle', 'font-size': 26, class: 'mono', 'font-weight': 700, fill: '#94a3b8' });
+      txt(sg.old, 0, 30, '旧版本', { 'text-anchor': 'middle', 'font-size': 20, fill: '#94a3b8' });
+      sg.nw = el('g', {}, g);
+      el('rect', { x: -56, y: -60, width: 112, height: 120, rx: 12, fill: '#052e16', stroke: C.ok, 'stroke-width': 3 }, sg.nw);
+      txt(sg.nw, 0, -10, 'v1.2', { 'text-anchor': 'middle', 'font-size': 26, class: 'mono', 'font-weight': 700, fill: '#86efac' });
+      txt(sg.nw, 0, 30, 'Running', { 'text-anchor': 'middle', 'font-size': 18, class: 'mono', fill: '#86efac' });
+      sg.hb = el('path', { d: 'M-40 0 h20 l6 -14 l8 26 l6 -12 h40', fill: 'none', stroke: C.ok, 'stroke-width': 3, pathLength: 1, 'stroke-dasharray': '1 1' }, g);
+      return sg;
+    });
+    var hcl = txt(g, 1010, 460, '健康检查 /health → 200', { 'text-anchor': 'middle', 'font-size': 20, class: 'mono', fill: '#86efac' });
+    /* frontend static */
+    var dist = el('g', {}, g);
+    el('path', { d: 'M-70 -45 h50 l12 14 h78 v76 h-140 z', fill: '#0c2a40', stroke: C.fe, 'stroke-width': 3 }, dist);
+    txt(dist, 0, 18, 'dist/', { 'text-anchor': 'middle', 'font-size': 24, class: 'mono', 'font-weight': 700, fill: '#bae6fd' });
+    var distL = txt(g, 170, 760, '前端静态文件', { 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 700, fill: C.fe });
+    var oss = card(g, 440, 610, 240, 140, C.fe, '对象存储', { center: true, fs: 26, ty: 60, fill: '#0b1628' });
+    txt(oss, 560, 720, 'OSS / S3', { 'text-anchor': 'middle', 'font-size': 20, class: 'mono', fill: C.muted });
+    var l3 = drawPath(g, 'M250 680 H436', { stroke: '#475569', 'stroke-width': 3, 'marker-end': 'url(#arr)' });
+    var p3 = packet(g, 'upload', C.fe);
+    var globe = el('g', {}, g);
+    el('circle', { cx: 0, cy: 0, r: 110, fill: '#0b1628', stroke: '#1d4ed8', 'stroke-width': 3 }, globe);
+    el('ellipse', { cx: 0, cy: 0, rx: 50, ry: 110, fill: 'none', stroke: '#1e3a8a', 'stroke-width': 2 }, globe);
+    el('ellipse', { cx: 0, cy: 0, rx: 110, ry: 40, fill: 'none', stroke: '#1e3a8a', 'stroke-width': 2 }, globe);
+    el('line', { x1: -110, y1: 0, x2: 110, y2: 0, stroke: '#1e3a8a', 'stroke-width': 2 }, globe);
+    txt(globe, 0, 10, 'CDN', { 'text-anchor': 'middle', 'font-size': 34, 'font-weight': 800, fill: '#93c5fd' });
+    var gx = 1010, gy = 690;
+    var edges = [[-150, -110, '北京'], [150, -110, '上海'], [-150, 120, '广州'], [150, 120, '成都']].map(function (e) {
+      var eg = el('g', {}, g);
+      el('circle', { cx: 0, cy: 0, r: 34, fill: '#0e1f3d', stroke: C.fe, 'stroke-width': 3 }, eg);
+      txt(eg, 0, 8, e[2], { 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 700, fill: '#bae6fd' });
+      eg._x = gx + e[0]; eg._y = gy + e[1];
+      eg._pk = el('circle', { r: 8, fill: C.fe, filter: 'url(#glow)' }, g);
+      return eg;
+    });
+    var ok = el('g', {}, g);
+    el('rect', { x: -200, y: -32, width: 400, height: 64, rx: 32, fill: '#052e16', stroke: C.ok, 'stroke-width': 3 }, ok);
+    checkMark(ok, -160, 1, 1, C.ok);
+    txt(ok, 16, 10, 'v1.2.0 部署完成', { 'text-anchor': 'middle', 'font-size': 28, 'font-weight': 700, fill: '#bbf7d0' });
+    return function (lt) {
+      pop(img, 170, 260, lt, 0.2); op(imgL, P(lt, 0.4, 0.8));
+      rise(reg, 0, 0, lt, 0.4); draw(l1, P(lt, 0.8, 1.2)); draw(l2, P(lt, 3.0, 3.4));
+      movePacket(p1, [[250, 260], [440, 260]], lt, 1.2, 2.6);
+      hl(reg, lt > 2.5 && lt < 3.2 ? 1 : 0);
+      movePacket(p2, [[684, 260], [870, 300]], lt, 3.4, 4.6);
+      op(cl, P(lt, 0.6, 1.2));
+      slots.forEach(function (s, i) {
+        var a = 4.6 + i * 0.9;
+        var po = P(lt, 0.8, 1.3);
+        place(s.old, s.x, 260, 1 - 0.3 * P(lt, a, a + 0.5), po * (1 - P(lt, a, a + 0.5)));
+        pop(s.nw, s.x, 260, lt, a + 0.3, 0.6);
+        s.hb.setAttribute('transform', 'translate(' + (s.x - 0) + ' 380)');
+        var hbp = lt > a + 0.9 ? ((lt - a - 0.9) % 1.4) / 1.0 : 0;
+        draw(s.hb, clamp(hbp));
+        op(s.hb, lt > a + 0.9 ? 1 : 0);
+      });
+      op(hcl, P(lt, 6.8, 7.2));
+      pop(dist, 170, 680, lt, 0.5); op(distL, P(lt, 0.7, 1.1));
+      rise(oss, 0, 0, lt, 0.7); draw(l3, P(lt, 7.0, 7.4));
+      movePacket(p3, [[250, 680], [440, 680]], lt, 7.2, 8.2);
+      pop(globe, gx, gy, lt, 7.6, 0.6);
+      edges.forEach(function (e, i) {
+        pop(e, e._x, e._y, lt, 8.2 + i * 0.15, 0.5);
+        var a = 8.6 + i * 0.25;
+        if (lt >= a && lt <= a + 0.8) { var q = P(lt, a, a + 0.8); place(e._pk, lerp(684, e._x, q), lerp(680, e._y, q), 1, 1); }
+        else op(e._pk, 0);
+      });
+      pop(ok, 640, 900, lt, 10.0, 0.6);
+    };
+  }
+});
+
+/* 8. go live */
+scene({
+  short: '上线访问', phase: '部署上线', title: '上线访问：域名、HTTPS 与 Nginx', dur: 14,
+  bullets: [
+    '用户在浏览器输入域名，<b>DNS</b> 把域名解析成服务器的 IP 地址。',
+    '浏览器与服务器建立 <b>HTTPS</b> 加密连接（TLS 证书），保证传输安全。',
+    '<b>Nginx 反向代理</b> 是总入口：页面请求返回静态文件，<code>/api</code> 请求转发给后端。',
+    '后端查询数据库返回 JSON，前端渲染页面，用户就看到了商品列表。'
+  ],
+  tip: '<b>小结</b>域名 → DNS → HTTPS → Nginx → 静态文件 / 后端 → 数据库。',
+  build: function (g) {
+    var bw = browserWin(g, 40, 110, 400, 300, '');
+    var lock = lockIcon(g, C.ok);
+    var pageItems = [0, 1, 2].map(function (i) {
+      var ig = el('g', {}, g);
+      el('rect', { x: 0, y: 0, width: 110, height: 80, rx: 8, fill: ['#0ea5e9', '#a78bfa', '#f59e0b'][i], opacity: .75 }, ig);
+      el('rect', { x: 0, y: 92, width: 110, height: 12, rx: 5, fill: '#475569' }, ig);
+      el('rect', { x: 0, y: 112, width: 60, height: 12, rx: 5, fill: '#f87171' }, ig);
+      return ig;
+    });
+    var waitTx = txt(g, 240, 280, '正在访问...', { 'text-anchor': 'middle', 'font-size': 24, fill: C.muted });
+    var dns = card(g, 560, 70, 320, 120, C.warn, 'DNS 解析', { fs: 26, ty: 46, center: true, fill: '#1c1305' });
+    var dnsT = txt(dns, 720, 92 + 70 - 10, 'www.myshop.com → 47.98.12.34', { 'text-anchor': 'middle', 'font-size': 19, class: 'mono', fill: '#fde68a' });
+    var ldns = drawPath(g, 'M440 190 Q500 130 556 130', { stroke: '#475569', 'stroke-width': 3 });
+    var pq = packet(g, 'www.myshop.com ?', C.warn);
+    var pa = packet(g, '47.98.12.34', C.warn);
+    var ng = el('g', {}, g);
+    hexagon(ng, 88, C.ng);
+    txt(ng, 0, -4, 'NGINX', { 'text-anchor': 'middle', 'font-size': 28, 'font-weight': 800, fill: '#6ee7b7' });
+    txt(ng, 0, 28, '反向代理', { 'text-anchor': 'middle', 'font-size': 20, fill: '#a7f3d0' });
+    var ngx = 640, ngy = 470;
+    var lng = drawPath(g, 'M440 330 Q500 470 548 470', { stroke: '#475569', 'stroke-width': 3 });
+    var ph = el('g', { opacity: 0 }, g);
+    el('rect', { x: -78, y: -20, width: 156, height: 40, rx: 20, fill: C.ok, filter: 'url(#glow)' }, ph);
+    var pl = lockIcon(ph, '#052e16'); pl.setAttribute('transform', 'translate(-50 0) scale(.75)');
+    txt(ph, 12, 7, 'HTTPS', { 'text-anchor': 'middle', 'font-size': 19, 'font-weight': 800, class: 'mono', fill: '#052e16' });
+    var tls = el('g', {}, g);
+    el('rect', { x: -110, y: -22, width: 220, height: 44, rx: 22, fill: '#052e16', stroke: C.ok, 'stroke-width': 2 }, tls);
+    txt(tls, 0, 8, 'TLS 握手 · 加密传输', { 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 700, fill: '#86efac' });
+    var st = card(g, 900, 250, 320, 120, C.fe, '静态资源', { center: true, fs: 26, ty: 50, fill: '#0b1628' });
+    txt(st, 1060, 340, 'index.html / js / css', { 'text-anchor': 'middle', 'font-size': 18, class: 'mono', fill: C.muted });
+    var be = card(g, 900, 520, 320, 120, C.be, '后端服务', { center: true, fs: 26, ty: 50, fill: '#1b1533' });
+    txt(be, 1060, 610, 'shop-api × 3 :3000', { 'text-anchor': 'middle', 'font-size': 18, class: 'mono', fill: C.muted });
+    var db = dbIcon(g);
+    var dbl = txt(g, 1060, 880, '数据库', { 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 700, fill: C.db });
+    var ls = drawPath(g, 'M728 450 Q800 310 896 310', { stroke: C.fe, 'stroke-width': 3, 'marker-end': 'url(#arr)' });
+    var la = drawPath(g, 'M728 490 Q800 580 896 580', { stroke: C.be, 'stroke-width': 3, 'marker-end': 'url(#arr)' });
+    var ld = drawPath(g, 'M1060 640 V712', { stroke: C.db, 'stroke-width': 3, 'marker-end': 'url(#arr)' });
+    var rs = txt(g, 790, 350, 'location /', { 'font-size': 20, class: 'mono', 'font-weight': 700, fill: '#7dd3fc', 'text-anchor': 'middle' });
+    var ra = txt(g, 790, 620, 'location /api/', { 'font-size': 20, class: 'mono', 'font-weight': 700, fill: '#c4b5fd', 'text-anchor': 'middle' });
+    var pS = packet(g, 'GET /', C.fe), pA = packet(g, 'GET /api/products', C.be), pD = packet(g, 'SQL', C.db), pR = packet(g, 'HTML + JSON', C.ok);
+    var conf = card(g, 40, 640, 620, 250, C.ng, 'nginx.conf', { fs: 20, fill: '#04140e' });
+    var cl = [
+      'server {',
+      '  listen 443 ssl;  server_name www.myshop.com;',
+      '  location /     { root /usr/share/nginx/html; }',
+      '  location /api/ { proxy_pass http:\/\/backend:3000; }',
+      '}'
+    ];
+    var hlS = el('rect', { x: 52, y: 755, width: 596, height: 32, rx: 6, fill: C.fe, opacity: 0 }, conf);
+    var hlA = el('rect', { x: 52, y: 791, width: 596, height: 32, rx: 6, fill: C.be, opacity: 0 }, conf);
+    cl.forEach(function (s, i) { txt(conf, 62, 702 + i * 36, s, { 'font-size': 16, class: 'mono', fill: i === 0 || i === 4 ? '#6ee7b7' : '#d1fae5' }); });
+    return function (lt) {
+      op(bw, P(lt, 0, 0.4));
+      var url = 'www.myshop.com';
+      setText(bw._addr, url.slice(0, Math.floor(url.length * P(lt, 0.4, 1.8, E.lin))));
+      var locked = lt > 5.2;
+      bw._addr.setAttribute('x', locked ? 150 : 134);
+      place(lock, 136, 129, 0.6, locked ? 1 : 0);
+      op(waitTx, P(lt, 1.8, 2.1) * (1 - P(lt, 12.2, 12.5)));
+      pageItems.forEach(function (it, i) { rise(it, 70 + i * 125, 190, lt, 12.4 + i * 0.25, 0.5); });
+      rise(dns, 0, 0, lt, 0.3); draw(ldns, P(lt, 1.6, 2.0));
+      movePacket(pq, [[440, 190], [560, 130]], lt, 2.0, 2.9);
+      movePacket(pa, [[560, 130], [440, 190]], lt, 3.1, 4.0);
+      hl(dns, lt > 2.8 && lt < 3.3 ? 1 : 0);
+      op(dnsT, P(lt, 2.9, 3.2));
+      pop(ng, ngx, ngy, lt, 0.6); draw(lng, P(lt, 4.0, 4.4));
+      movePacket(ph, [[440, 330], [500, 440], [552, 470]], lt, 4.4, 5.8);
+      var to = P(lt, 4.4, 4.8) * (1 - P(lt, 6.4, 6.8));
+      place(tls, 420, 470, 1, to);
+      rise(st, 0, 0, lt, 0.8); rise(be, 0, 0, lt, 1.0); pop(db, 1060, 790, lt, 1.2, 0.6, .85); op(dbl, P(lt, 1.4, 1.8));
+      draw(ls, P(lt, 6.2, 6.7)); op(rs, P(lt, 6.4, 6.8));
+      movePacket(pS, [[728, 450], [800, 330], [896, 310]], lt, 6.4, 7.8);
+      hl(st, lt > 7.6 && lt < 8.3 ? 1 : 0);
+      draw(la, P(lt, 8.0, 8.5)); op(ra, P(lt, 8.2, 8.6));
+      movePacket(pA, [[728, 490], [800, 570], [896, 580]], lt, 8.3, 9.6);
+      hl(be, lt > 9.5 && lt < 10.8 ? 1 : 0);
+      draw(ld, P(lt, 9.6, 9.9));
+      movePacket(pD, [[1060, 640], [1060, 735]], lt, 9.8, 10.5);
+      op(db._glow, lt > 10.4 && lt < 10.9 ? 0.35 : 0);
+      movePacket(pR, [[900, 450], [640, 470], [440, 330]], lt, 11.0, 12.4);
+      rise(conf, 0, 0, lt, 1.2);
+      op(hlS, lt > 6.2 && lt < 8.0 ? 0.22 : 0); op(hlA, lt > 8.0 && lt < 11.0 ? 0.22 : 0);
+    };
+  }
+});
+
+/* 9. monitoring & rollback */
+scene({
+  short: '监控回滚', phase: '部署上线', title: '上线之后：监控告警与回滚', dur: 12,
+  bullets: [
+    '上线不是终点：用日志、监控和告警（Prometheus + Grafana、ELK 等）实时观察系统。',
+    '关注核心指标：请求量、响应时间、错误率、CPU 和内存。',
+    '新版本出问题时，<b>一键回滚</b> 到上一个稳定版本，先止损再排查。',
+    '修复后重新走一遍 提交 → CI → 部署，进入 <b>持续迭代</b> 的循环。'
+  ],
+  tip: '<b>原则</b>发布要可观测、可回滚；小步快跑，频繁、小批量地发布。',
+  build: function (g) {
+    var dash = card(g, 50, 70, 760, 580, '#334155', '监控大盘', { fs: 24, fill: '#0b1222', ty: 40 });
+    txt(dash, 790, 110, 'Grafana', { 'text-anchor': 'end', 'font-size': 18, class: 'mono', fill: C.muted });
+    var X0 = 80, X1 = 780, T = 12;
+    function xOf(tau) { return X0 + (X1 - X0) * tau / T; }
+    txt(dash, 80, 150, '请求量 QPS', { 'font-size': 20, fill: '#cbd5e1' });
+    el('rect', { x: 80, y: 162, width: 700, height: 190, rx: 8, fill: '#0e1628' }, dash);
+    txt(dash, 80, 400, '错误率 %', { 'font-size': 20, fill: '#cbd5e1' });
+    el('rect', { x: 80, y: 412, width: 700, height: 210, rx: 8, fill: '#0e1628' }, dash);
+    var thY = 612 - 1 * 12;
+    el('line', { x1: 80, y1: thY, x2: 780, y2: thY, stroke: C.warn, 'stroke-width': 2, 'stroke-dasharray': '8 6' }, dash);
+    txt(dash, 772, thY - 8, '阈值 1%', { 'text-anchor': 'end', 'font-size': 16, fill: C.warn });
+    var qv = txt(dash, 780, 150, '', { 'text-anchor': 'end', 'font-size': 20, class: 'mono', fill: C.fe });
+    var ev = txt(dash, 780, 400, '', { 'text-anchor': 'end', 'font-size': 20, class: 'mono', fill: C.ok });
+    var qa = el('path', { fill: 'rgba(56,189,248,0.15)', stroke: 'none' }, dash);
+    var ql = el('path', { fill: 'none', stroke: C.fe, 'stroke-width': 3 }, dash);
+    var ea = el('path', { fill: 'rgba(239,68,68,0.15)', stroke: 'none' }, dash);
+    var elp = el('path', { fill: 'none', stroke: C.err, 'stroke-width': 3 }, dash);
+    function qps(t) { return 420 + 60 * Math.sin(t * 1.3) + 25 * Math.sin(t * 3.7 + 1); }
+    function err(t) {
+      var base = 0.35 + 0.15 * Math.sin(t * 5.3);
+      var up = clamp((t - 3) / 1.3), down = clamp((t - 6.4) / 1.0);
+      return base + 12 * E.io(up) * (1 - E.io(down));
+    }
+    var relL = el('line', { x1: xOf(3), y1: 162, x2: xOf(3), y2: 622, stroke: C.git, 'stroke-width': 2, 'stroke-dasharray': '6 6' }, dash);
+    var relT = txt(dash, xOf(3) + 8, 182, '发布 v1.3.0', { 'font-size': 18, fill: '#fdba74' });
+    var rbL = el('line', { x1: xOf(6.4), y1: 162, x2: xOf(6.4), y2: 622, stroke: C.ok, 'stroke-width': 2, 'stroke-dasharray': '6 6' }, dash);
+    var rbT = txt(dash, xOf(6.4) + 8, 182, '回滚 v1.2.0', { 'font-size': 18, fill: '#86efac' });
+    var al = card(g, 850, 70, 380, 170, C.err, '告警', { fs: 24, fill: '#1f0b0b', ty: 40 });
+    var bell = el('path', { d: 'M0 -16 C-10 -16 -12 -6 -12 2 L-16 10 H16 L12 2 C12 -6 10 -16 0 -16 Z M-4 13 A4 4 0 0 0 4 13 Z', fill: '#fca5a5' }, al);
+    bell.setAttribute('transform', 'translate(1200 60)');
+    var alT1 = txt(al, 870, 150, '错误率 12.3% 超过阈值 1%', { 'font-size': 22, 'font-weight': 700, fill: '#fecaca' });
+    var alT2 = txt(al, 870, 200, '已通知值班工程师', { 'font-size': 20, fill: '#fca5a5' });
+    var vs = el('g', {}, g);
+    txt(vs, 850, 290, '版本', { 'font-size': 24, 'font-weight': 700, fill: '#cbd5e1' });
+    function ver(y, name, desc, color) {
+      var vg = el('g', {}, vs);
+      vg._bg = el('rect', { x: 850, y: y, width: 380, height: 80, rx: 12, fill: '#0e1628', stroke: color, 'stroke-width': 2.5 }, vg);
+      txt(vg, 874, y + 50, name, { 'font-size': 28, 'font-weight': 800, class: 'mono', fill: color });
+      vg._d = txt(vg, 1206, y + 49, desc, { 'font-size': 21, 'text-anchor': 'end', fill: '#cbd5e1' });
+      return vg;
+    }
+    var v13 = ver(310, 'v1.3.0', '新版本', C.git), v12 = ver(410, 'v1.2.0', '稳定版本', C.ok), v11 = ver(510, 'v1.1.0', '历史版本', '#64748b');
+    var cur = el('g', {}, g);
+    el('rect', { x: 842, y: -4, width: 396, height: 88, rx: 15, fill: 'none', stroke: '#fde68a', 'stroke-width': 3, filter: 'url(#glow)' }, cur);
+    txt(cur, 836, 50, '线上', { 'text-anchor': 'end', 'font-size': 20, 'font-weight': 700, fill: '#fde68a' });
+    var rb = el('g', {}, g);
+    var rbBg = el('rect', { x: -190, y: -26, width: 380, height: 52, rx: 14, fill: '#7c2d12', stroke: C.git, 'stroke-width': 2.5 }, rb);
+    txt(rb, 0, 9, '一键回滚到 v1.2.0', { 'text-anchor': 'middle', 'font-size': 24, 'font-weight': 700, fill: '#ffedd5' });
+    var arc = drawPath(g, 'M1236 350 C1275 360 1275 440 1236 450', { stroke: C.ok, 'stroke-width': 4, 'marker-end': 'url(#arrG)' });
+    /* iteration loop */
+    var loop = el('g', {}, g);
+    var lx = 640, ly = 815, rx = 470, ry = 78;
+    el('ellipse', { cx: lx, cy: ly, rx: rx, ry: ry, fill: 'none', stroke: '#334155', 'stroke-width': 3, 'stroke-dasharray': '10 8' }, loop);
+    txt(loop, lx, ly + 10, '持续迭代', { 'text-anchor': 'middle', 'font-size': 30, 'font-weight': 800, fill: '#fde68a' });
+    var steps = ['需求', '开发', '测试', '部署', '监控', '反馈'];
+    var nodes = steps.map(function (s, i) {
+      var a = -Math.PI / 2 + i * Math.PI * 2 / steps.length;
+      var ng = el('g', {}, loop);
+      ng._bg = el('rect', { x: -56, y: -24, width: 112, height: 48, rx: 24, fill: '#13203a', stroke: '#2f4a77', 'stroke-width': 2 }, ng);
+      txt(ng, 0, 8, s, { 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 700, fill: '#e2e8f0' });
+      ng.setAttribute('transform', 'translate(' + f2(lx + Math.cos(a) * rx) + ' ' + f2(ly + Math.sin(a) * ry) + ')');
+      ng._a = a;
+      return ng;
+    });
+    var dot = el('circle', { r: 10, fill: '#fde68a', filter: 'url(#glow)' }, loop);
+    return function (lt) {
+      rise(dash, 0, 0, lt, 0, 0.5);
+      var n = Math.max(2, Math.floor(clamp(lt / T) * 240));
+      var tEnd = Math.min(lt, T), dq = '', de = '', i, tau, x, y;
+      for (i = 0; i <= n; i++) {
+        tau = tEnd * i / n; x = xOf(tau);
+        y = 342 - (qps(tau) - 300) / 250 * 170;
+        dq += (i ? 'L' : 'M') + f2(x) + ' ' + f2(y);
+        y = 612 - err(tau) * 12;
+        de += (i ? 'L' : 'M') + f2(x) + ' ' + f2(y);
+      }
+      ql.setAttribute('d', dq); qa.setAttribute('d', dq + 'L' + f2(xOf(tEnd)) + ' 352 L80 352 Z');
+      elp.setAttribute('d', de); ea.setAttribute('d', de + 'L' + f2(xOf(tEnd)) + ' 622 L80 622 Z');
+      var e = err(tEnd);
+      setText(qv, Math.round(qps(tEnd)) + ' req/s');
+      setText(ev, e.toFixed(1) + '%'); ev.setAttribute('fill', e > 1 ? C.err : C.ok);
+      op(relL, lt > 3 ? 1 : 0); op(relT, lt > 3 ? 1 : 0); op(rbL, lt > 6.4 ? 1 : 0); op(rbT, lt > 6.4 ? 1 : 0);
+      /* alert */
+      rise(al, 0, 0, lt, 4.4, 0.4);
+      var alarming = lt > 4.4 && lt < 7.4;
+      al._bg.setAttribute('stroke', alarming ? (Math.sin(lt * 14) > 0 ? C.err : '#7f1d1d') : (lt >= 7.4 ? C.ok : C.err));
+      al._bg.setAttribute('fill', lt >= 7.4 ? '#07170f' : '#1f0b0b');
+      setText(al._title, lt >= 7.4 ? '已恢复' : '告警');
+      al._title.setAttribute('fill', lt >= 7.4 ? C.ok : C.err);
+      setText(alT1, lt >= 7.4 ? '错误率回到 0.3%，服务正常' : '错误率 12.3% 超过阈值 1%');
+      alT1.setAttribute('fill', lt >= 7.4 ? '#bbf7d0' : '#fecaca');
+      setText(alT2, lt >= 7.4 ? '接下来：排查日志，修复 Bug' : '已通知值班工程师');
+      alT2.setAttribute('fill', lt >= 7.4 ? '#86efac' : '#fca5a5');
+      bell.setAttribute('transform', 'translate(1200 110) rotate(' + f2(alarming ? Math.sin(lt * 20) * 18 : 0) + ')');
+      bell.setAttribute('fill', lt >= 7.4 ? '#86efac' : '#fca5a5');
+      /* versions */
+      op(vs, P(lt, 0.3, 0.8));
+      var bug = lt > 4.6;
+      v13._bg.setAttribute('fill', bug ? '#2a0e0e' : '#0e1628');
+      v13._bg.setAttribute('stroke', bug ? C.err : C.git);
+      setText(v13._d, bug ? '有 Bug' : '新版本'); v13._d.setAttribute('fill', bug ? '#fca5a5' : '#cbd5e1');
+      op(v13, P(lt, 2.6, 3.0));
+      var cy = 410 + (310 - 410) * P(lt, 3.0, 3.5) + (410 - 310) * P(lt, 6.4, 6.9);
+      place(cur, 0, cy, 1, P(lt, 0.5, 0.9));
+      pop(rb, 1040, 625, lt, 5.2, 0.5);
+      rbBg.setAttribute('fill', lt > 6.0 && lt < 6.4 ? C.git : '#7c2d12');
+      if (lt > 7.6) op(rb, 1 - P(lt, 7.6, 8.0));
+      draw(arc, P(lt, 6.2, 6.9)); if (lt > 8) op(arc, 1 - P(lt, 8, 8.4));
+      /* loop */
+      op(loop, P(lt, 7.8, 8.4));
+      var ang = -Math.PI / 2 + Math.max(0, lt - 8.2) * 1.7;
+      place(dot, lx + Math.cos(ang) * rx, ly + Math.sin(ang) * ry, 1, lt > 8.2 ? 1 : 0);
+      nodes.forEach(function (nd) {
+        var d = Math.abs(Math.atan2(Math.sin(ang - nd._a), Math.cos(ang - nd._a)));
+        var on = lt > 8.2 && d < 0.5;
+        nd._bg.setAttribute('fill', on ? '#3a3210' : '#13203a');
+        nd._bg.setAttribute('stroke', on ? '#fde68a' : '#2f4a77');
+      });
+    };
+  }
+});
+
+/* 10. summary */
+scene({
+  short: '总结', phase: '总览', title: '全流程回顾', dur: 12,
+  bullets: [
+    '<b>对接</b>：约定接口 → 各自并行开发（Mock）→ 发请求、收 JSON → 联调打通。',
+    '<b>上线</b>：提交评审 → CI 自动构建测试 → 部署到服务器 → 用户通过域名访问。',
+    '<b>运维</b>：监控告警，出问题快速回滚，然后继续迭代。',
+    '核心思想：用 <b>接口契约</b> 解耦前后端，用 <b>自动化流水线</b> 让每次上线又快又稳。'
+  ],
+  tip: '<b>一句话</b>前后端靠“接口”握手，代码靠“流水线”上线。',
+  build: function (g) {
+    var title = txt(g, 640, 84, '从需求到上线：一张图看懂', { 'text-anchor': 'middle', 'font-size': 40, 'font-weight': 800, fill: '#f8fafc' });
+    var r1 = [['需求评审', '接口约定'], ['并行开发', 'Mock 数据'], ['请求 / 响应', 'HTTP + JSON'], ['联调', 'CORS · 状态码']];
+    var r2 = [['提交评审', 'Git · PR'], ['CI', '构建 · 测试'], ['部署', '镜像 · CDN'], ['上线访问', 'DNS · Nginx'], ['监控回滚', '告警 · 回滚']];
+    var lab1 = txt(g, 60, 168, '前后端对接', { 'font-size': 26, 'font-weight': 700, fill: C.fe });
+    var lab2 = txt(g, 60, 418, '部署上线', { 'font-size': 26, 'font-weight': 700, fill: C.be });
+    var chips = [], centers = [];
+    function row(list, y, w, gap, color, fill) {
+      var total = list.length * w + (list.length - 1) * gap, x0 = 640 - total / 2;
+      list.forEach(function (it, i) {
+        var x = x0 + i * (w + gap);
+        var k = card(g, x, y, w, 100, color, '', { fill: fill });
+        txt(k, x + w / 2, y + 44, it[0], { 'text-anchor': 'middle', 'font-size': 26, 'font-weight': 800, fill: '#f8fafc' });
+        txt(k, x + w / 2, y + 78, it[1], { 'text-anchor': 'middle', 'font-size': 19, fill: C.muted });
+        k._cx = x + w / 2; k._cy = y + 50; k._x0 = x; k._x1 = x + w;
+        chips.push(k); centers.push([x + w / 2, y + 50]);
+        if (i > 0) {
+          var a = el('path', { d: 'M' + (x - gap + 6) + ' ' + (y + 50) + ' H' + (x - 6), stroke: '#64748b', 'stroke-width': 3, 'marker-end': 'url(#arr)' }, g);
+          k._arr = a;
+        }
+      });
+    }
+    row(r1, 190, 250, 50, C.fe, '#0b1628');
+    row(r2, 440, 206, 40, C.be, '#120f24');
+    var c1 = chips[3], c2 = chips[4], cl = chips[8];
+    var link = drawPath(g, 'M' + c1._cx + ' 290 V365 H' + c2._cx + ' V436', { stroke: '#64748b', 'stroke-width': 3, 'marker-end': 'url(#arr)' });
+    var loopP = drawPath(g, 'M' + cl._cx + ' 540 V600 H22 V240 H' + (chips[0]._x0 - 4), { stroke: '#fde68a', 'stroke-width': 3, 'stroke-dasharray': '1 1', 'marker-end': 'url(#arr)' });
+    var loopT = txt(g, 640, 630, '持续迭代：发现新需求，再来一轮', { 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 700, fill: '#fde68a' });
+    var path = [];
+    centers.forEach(function (c, i) {
+      path.push(c);
+      if (i === 3) { path.push([c1._cx, 365]); path.push([c2._cx, 365]); }
+    });
+    var pk = el('circle', { r: 12, fill: '#fde68a', filter: 'url(#glow)' }, g);
+    function quote(x, color, a, b) {
+      var q = el('g', {}, g);
+      el('rect', { x: x, y: 690, width: 560, height: 170, rx: 18, fill: '#0e1628', stroke: color, 'stroke-width': 2.5 }, q);
+      txt(q, x + 280, 760, a, { 'text-anchor': 'middle', 'font-size': 34, 'font-weight': 800, fill: color });
+      txt(q, x + 280, 816, b, { 'text-anchor': 'middle', 'font-size': 24, fill: '#cbd5e1' });
+      return q;
+    }
+    var q1 = quote(60, C.fe, '接口契约', '让前后端解耦、并行协作');
+    var q2 = quote(660, C.be, '自动化流水线', '让每次上线又快又稳');
+    return function (lt) {
+      rise(title, 0, 0, lt, 0, 0.6);
+      op(lab1, P(lt, 0.3, 0.7)); op(lab2, P(lt, 2.6, 3.0));
+      chips.forEach(function (k, i) {
+        var a = 0.5 + i * 0.5;
+        rise(k, 0, 0, lt, a, 0.5);
+        if (k._arr) op(k._arr, P(lt, a, a + 0.3));
+      });
+      draw(link, P(lt, 2.3, 2.8));
+      var ap = P(lt, 5.2, 9.2, E.lin);
+      var on = lt >= 5.2 && lt <= 9.4;
+      var p = along(path, ap);
+      place(pk, p[0], p[1], 1, on ? 1 : 0);
+      var near = -1;
+      centers.forEach(function (c, i) { if (on && Math.hypot(c[0] - p[0], c[1] - p[1]) < 60) near = i; });
+      chips.forEach(function (k, i) { hl(k, i === near ? 1 : 0); });
+      draw(loopP, P(lt, 9.2, 10.2)); op(loopT, P(lt, 9.8, 10.3));
+      rise(q1, 0, 0, lt, 6.0, 0.6); rise(q2, 0, 0, lt, 6.8, 0.6);
+    };
+  }
+});
+
+/* ---------------- timeline ---------------- */
+var root = document.getElementById('scenes');
+var START = [], TOTAL = 0;
+SCENES.forEach(function (s) {
+  START.push(TOTAL); TOTAL += s.dur;
+  s.g = el('g', { style: 'display:none' }, root);
+  s.update = s.build(s.g);
+});
+
+/* background floating dots, pure function of t */
+var bg = document.getElementById('bgfx'), dots = [];
+for (var i = 0; i < 26; i++) {
+  var h = Math.sin(i * 12.9898) * 43758.5453; h = h - Math.floor(h);
+  var h2 = Math.sin(i * 78.233) * 12543.123; h2 = h2 - Math.floor(h2);
+  dots.push({ n: el('circle', { r: 1.5 + h * 2.5, fill: i % 2 ? C.fe : C.be }, bg), x: h * 1280, y: h2 * 987, sp: 8 + h2 * 18, ph: h * 6 });
+}
+function renderBg(t) {
+  dots.forEach(function (d) {
+    var y = ((d.y - t * d.sp) % 987 + 987) % 987;
+    d.n.setAttribute('cx', f2(d.x + Math.sin(t * 0.4 + d.ph) * 20));
+    d.n.setAttribute('cy', f2(y));
+    d.n.setAttribute('opacity', f2(0.15 + 0.2 * (0.5 + 0.5 * Math.sin(t * 0.9 + d.ph))));
+  });
+}
+
+/* header chips */
+var chipsEl = document.getElementById('chips');
+var chipNodes = SCENES.map(function (s, i) {
+  var c = document.createElement('span');
+  c.className = 'chip'; c.textContent = s.short;
+  c.addEventListener('click', function () { if (!CAPTURE) { seekTo(START[i] + 0.001); } });
+  chipsEl.appendChild(c);
+  return c;
+});
+var barfill = document.getElementById('barfill');
+
+/* panel */
+var pwrap = document.getElementById('pwrap'), pstep = document.getElementById('pstep'), pphase = document.getElementById('pphase');
+var ptitle = document.getElementById('ptitle'), plist = document.getElementById('plist'), ptip = document.getElementById('ptip');
+var panelIdx = -1, liNodes = [];
+function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+function buildPanel(i) {
+  var s = SCENES[i];
+  pstep.textContent = 'STEP ' + pad2(i + 1) + ' / ' + pad2(SCENES.length);
+  pphase.textContent = s.phase;
+  ptitle.textContent = s.title;
+  plist.innerHTML = s.bullets.map(function (b, k) { return '<li><span class="n">' + (k + 1) + '</span>' + b + '</li>'; }).join('');
+  liNodes = Array.prototype.slice.call(plist.children);
+  ptip.innerHTML = s.tip;
+  panelIdx = i;
+}
+function bulletTimes(s) {
+  var n = s.bullets.length, span = s.dur * 0.62;
+  return s.bullets.map(function (b, k) { return 0.5 + k * span / n; });
+}
+
+var current = 0;
+function sceneAt(t) {
+  for (var i = SCENES.length - 1; i >= 0; i--) if (t >= START[i]) return i;
+  return 0;
+}
+function renderAt(t) {
+  t = clamp(t, 0, TOTAL);
+  var i = sceneAt(t);
+  if (i === SCENES.length - 1 && t >= TOTAL) t = TOTAL - 1e-4;
+  var s = SCENES[i], lt = t - START[i];
+  SCENES.forEach(function (x, j) { x.g.style.display = j === i ? '' : 'none'; });
+  var fin = i === 0 ? 1 : P(lt, 0, 0.5, E.lin);
+  var fout = i === SCENES.length - 1 ? 1 : 1 - P(lt, s.dur - 0.45, s.dur, E.lin);
+  var vis = Math.min(fin, fout);
+  op(s.g, vis);
+  s.update(lt, s.dur);
+  renderBg(t);
+  /* panel */
+  if (panelIdx !== i) buildPanel(i);
+  pwrap.style.opacity = f2(vis);
+  var bt = bulletTimes(s), active = -1;
+  liNodes.forEach(function (li, k) {
+    var p = P(lt, bt[k], bt[k] + 0.6, E.out);
+    li.style.opacity = f2(p);
+    li.style.transform = 'translateX(' + f2((1 - p) * 26) + 'px)';
+    if (lt >= bt[k]) active = k;
+  });
+  liNodes.forEach(function (li, k) { var c = k === active ? 'active' : ''; if (li.className !== c) li.className = c; });
+  ptip.style.opacity = f2(P(lt, s.dur * 0.68, s.dur * 0.68 + 0.6));
+  /* header */
+  chipNodes.forEach(function (c, k) { var cn = 'chip' + (k === i ? ' cur' : (k < i ? ' done' : '')); if (c.className !== cn) c.className = cn; });
+  barfill.style.width = f2(t / TOTAL * 100) + '%';
+  seekfill.style.width = f2(t / TOTAL * 100) + '%';
+  timeEl.textContent = fmt(t) + ' / ' + fmt(TOTAL);
+  current = t;
+}
+function fmt(t) { t = Math.floor(t); return pad2(Math.floor(t / 60)) + ':' + pad2(t % 60); }
+
+/* ---------------- playback & controls ---------------- */
+var CAPTURE = /[?&]capture=1\b/.test(location.search);
+if (CAPTURE) document.body.classList.add('capture');
+var seekfill = document.getElementById('seekfill'), timeEl = document.getElementById('time');
+var playing = false, lastTs = null, bPlay = document.getElementById('bPlay');
+function setPlaying(v) { playing = v; lastTs = null; bPlay.textContent = v ? '暂停' : '播放'; if (v) requestAnimationFrame(loop); }
+function loop(ts) {
+  if (!playing) return;
+  if (lastTs !== null) {
+    var nt = current + (ts - lastTs) / 1000;
+    if (nt >= TOTAL) { renderAt(TOTAL); setPlaying(false); return; }
+    renderAt(nt);
+  }
+  lastTs = ts;
+  requestAnimationFrame(loop);
+}
+function seekTo(t) { renderAt(t); lastTs = null; }
+bPlay.addEventListener('click', function () { if (!playing && current >= TOTAL - 0.01) renderAt(0); setPlaying(!playing); });
+document.getElementById('bRe').addEventListener('click', function () { renderAt(0); setPlaying(true); });
+document.getElementById('bPrev').addEventListener('click', function () {
+  var i = sceneAt(current); if (current - START[i] < 1 && i > 0) i--; seekTo(START[i] + 0.001);
+});
+document.getElementById('bNext').addEventListener('click', function () {
+  var i = sceneAt(current); if (i < SCENES.length - 1) seekTo(START[i + 1] + 0.001);
+});
+document.getElementById('seek').addEventListener('click', function (e) {
+  var r = this.getBoundingClientRect(); seekTo(clamp((e.clientX - r.left) / r.width) * TOTAL);
+});
+document.addEventListener('keydown', function (e) {
+  if (CAPTURE) return;
+  if (e.code === 'Space') { e.preventDefault(); bPlay.click(); }
+  else if (e.code === 'ArrowRight') document.getElementById('bNext').click();
+  else if (e.code === 'ArrowLeft') document.getElementById('bPrev').click();
+});
+
+/* fit 1920x1080 canvas into the window */
+var app = document.getElementById('app');
+function fit() {
+  var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+  var ox = (window.innerWidth - 1920 * s) / 2, oy = (window.innerHeight - 1080 * s) / 2;
+  app.style.transform = 'translate(' + ox + 'px,' + oy + 'px) scale(' + s + ')';
+}
+window.addEventListener('resize', fit);
+fit();
+
+/* ---------------- public API for frame capture ---------------- */
+window.__duration = TOTAL;
+window.__scenes = SCENES.map(function (s, i) { return { title: s.title, start: START[i], dur: s.dur }; });
+window.__seek = function (t) { renderAt(Number(t) || 0); return current; };
+window.__ready = false;
+renderAt(0);
+var fontsReady = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+Promise.race([fontsReady, new Promise(function (r) { setTimeout(r, 3000); })]).then(function () {
+  renderAt(current);
+  window.__ready = true;
+  if (!CAPTURE) setPlaying(true);
+});
+})();
+</script>
+</body>
+</html>
